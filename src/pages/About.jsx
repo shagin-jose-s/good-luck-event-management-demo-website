@@ -10,11 +10,15 @@ import {
   Handshake,
   Heart,
   CheckCircle2,
-  Sparkles,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
 import "./About.css";
+
+// Local Images
+import LeftImage from "../assets/Aboutpage/LeftImage.jpg";
+import RightImage from "../assets/Aboutpage/RightImage.jpg";
+import AboutWhyChooseUs from "../assets/Aboutpage/AboutWhyChooseUs.jpg";
 
 const highlights = [
   {
@@ -79,7 +83,7 @@ const About = () => {
 
         <div className="about-hero-left-image">
           <img
-            src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=700&q=85"
+            src={LeftImage}
             alt="Beautiful event floral decoration"
           />
         </div>
@@ -113,7 +117,7 @@ const About = () => {
 
         <div className="about-hero-right-image">
           <img
-            src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1100&q=90"
+            src={RightImage}
             alt="Elegant wedding stage decoration"
           />
         </div>
@@ -171,7 +175,9 @@ const About = () => {
 
         <div className="about-section-heading">
           <div className="heading-line"></div>
+
           <h2>Our Values</h2>
+
           <div className="heading-line"></div>
         </div>
 
@@ -202,7 +208,7 @@ const About = () => {
 
         <div className="about-why-image">
           <img
-            src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=90"
+            src={AboutWhyChooseUs}
             alt="Beautifully arranged celebration table"
           />
         </div>

@@ -1,3 +1,7 @@
+/* =========================================
+   ABOUT PAGE
+========================================= */
+
 .about-page {
   padding-top: 68px;
   overflow: hidden;
@@ -20,7 +24,9 @@
   letter-spacing: 2px;
 }
 
-/* COMMON */
+/* =========================================
+   COMMON
+========================================= */
 
 .about-title-line {
   width: 39px;
@@ -52,6 +58,7 @@
 
 .primary-button:hover {
   background: #855609;
+  border-color: #855609;
   transform: translateY(-2px);
 }
 
@@ -63,27 +70,32 @@
 
 .secondary-button:hover {
   background: #ad750d;
-  color: white;
+  color: #fff;
 }
 
-/* HERO */
+/* =========================================
+   HERO SECTION
+========================================= */
 
 .about-hero {
   position: relative;
   min-height: 390px;
   padding: 25px 6.3%;
+
   display: grid;
   grid-template-columns: 240px 1fr 32%;
   align-items: center;
   gap: 35px;
-  background:
-    linear-gradient(
-      90deg,
-      #fbf0e6 0%,
-      #fffaf5 48%,
-      #f9eee5 100%
-    );
+
+  background: linear-gradient(
+    90deg,
+    #fbf0e6 0%,
+    #fffaf5 48%,
+    #f9eee5 100%
+  );
 }
+
+/* LEFT IMAGE */
 
 .about-hero-left-image {
   position: relative;
@@ -96,6 +108,8 @@
 .about-hero-left-image img {
   object-position: center;
 }
+
+/* HERO CONTENT */
 
 .about-hero-content {
   position: relative;
@@ -125,6 +139,8 @@
   gap: 18px;
 }
 
+/* RIGHT IMAGE */
+
 .about-hero-right-image {
   position: relative;
   height: 365px;
@@ -135,6 +151,8 @@
 .about-hero-right-image img {
   object-position: center;
 }
+
+/* FLORAL DECORATION */
 
 .about-floral-decoration {
   position: absolute;
@@ -151,12 +169,15 @@
   left: -25px;
 }
 
-/* STORY */
+/* =========================================
+   OUR STORY
+========================================= */
 
 .about-story {
   max-width: 1440px;
   margin: auto;
   padding: 55px 6.3%;
+
   display: grid;
   grid-template-columns: 0.8fr 1.7fr;
   align-items: center;
@@ -181,6 +202,8 @@
   line-height: 1.65;
 }
 
+/* HIGHLIGHT CARDS */
+
 .about-highlight-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -190,15 +213,19 @@
 .about-highlight-card {
   min-height: 135px;
   padding: 18px 9px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   background: rgba(255, 255, 255, 0.75);
   border-radius: 15px;
   box-shadow: 0 7px 20px rgba(91, 68, 38, 0.07);
+
   text-align: center;
   color: #ad750d;
+
   transition: transform 0.3s ease;
 }
 
@@ -219,7 +246,9 @@
   font-size: 11px;
 }
 
-/* VALUES */
+/* =========================================
+   OUR VALUES
+========================================= */
 
 .about-values {
   position: relative;
@@ -253,6 +282,8 @@
   text-align: center;
 }
 
+/* VALUES GRID */
+
 .about-values-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -262,11 +293,14 @@
 .about-value-card {
   min-height: 105px;
   padding: 0 20px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   border-right: 1px solid rgba(166, 107, 8, 0.22);
+
   color: #ad750d;
   text-align: center;
 }
@@ -289,6 +323,8 @@
   line-height: 1.55;
 }
 
+/* VALUES DECORATION */
+
 .values-floral-left {
   top: 20px;
   left: -25px;
@@ -300,31 +336,41 @@
   transform: rotate(180deg);
 }
 
-/* WHY CHOOSE US */
+/* =========================================
+   WHY CHOOSE US
+========================================= */
 
 .about-why {
   max-width: 1440px;
   margin: auto;
-  padding: 5px 6.3% 30px;
+  padding: 15px 6.3% 35px;
+
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.1fr 1fr;
   align-items: center;
   gap: 50px;
 }
 
+/* IMAGE FRAME */
+
 .about-why-image {
-  height: 300px;
+  width: 100%;
+  height: 350px;
   overflow: hidden;
   border-radius: 20px;
 }
 
+/* IMAGE SIZE AND CROP */
+
 .about-why-image img {
-  transition: transform 0.5s ease;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
-.about-why-image:hover img {
-  transform: scale(1.04);
-}
+/* CONTENT */
 
 .about-why-content {
   padding-left: 35px;
@@ -345,12 +391,14 @@
 .about-reason > span {
   width: 25px;
   height: 25px;
+
   display: grid;
   place-items: center;
   flex-shrink: 0;
+
   border-radius: 50%;
   background: #ad750d;
-  color: white;
+  color: #fff;
 }
 
 .about-reason p {
@@ -359,16 +407,20 @@
   font-weight: 500;
 }
 
-/* CTA */
+/* =========================================
+   CALL TO ACTION
+========================================= */
 
 .about-cta {
   position: relative;
   min-height: 155px;
   margin: 0 1.3% 15px;
   padding: 15px 8%;
+
   display: flex;
   align-items: center;
   justify-content: flex-end;
+
   overflow: hidden;
   border-radius: 17px;
   background: #f4e7d8;
@@ -377,6 +429,7 @@
 .about-cta-background {
   position: absolute;
   inset: 0;
+
   background-image:
     linear-gradient(
       90deg,
@@ -385,6 +438,7 @@
       rgba(255, 250, 245, 0.9) 58%
     ),
     url("https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=85");
+
   background-size: cover;
   background-position: center;
 }
@@ -393,6 +447,7 @@
   position: relative;
   z-index: 2;
   width: 72%;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -411,9 +466,12 @@
   font-size: 13px;
 }
 
-/* TABLET */
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
 
 @media (max-width: 1050px) {
+
   .about-hero {
     grid-template-columns: 190px 1fr 30%;
     gap: 22px;
@@ -434,21 +492,45 @@
     font-size: 35px;
   }
 
+  .about-story {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .about-story-content {
+    padding-right: 0;
+    border-right: none;
+  }
+
   .about-highlight-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
 
   .about-why {
     gap: 30px;
+    grid-template-columns: 1.1fr 1fr;
+  }
+
+  .about-why-image {
+    height: 320px;
+  }
+
+  .about-why-content {
+    padding-left: 22px;
   }
 }
 
-/* MOBILE */
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
 @media (max-width: 700px) {
+
   .about-page {
     padding-top: 68px;
   }
+
+  /* HERO */
 
   .about-hero {
     grid-template-columns: 1fr;
@@ -475,6 +557,10 @@
     font-size: 13px;
   }
 
+  .about-hero-actions {
+    gap: 12px;
+  }
+
   .about-hero-right-image {
     height: 230px;
     margin: 0 -7%;
@@ -483,6 +569,8 @@
   .about-floral-decoration {
     display: none;
   }
+
+  /* STORY */
 
   .about-story {
     grid-template-columns: 1fr;
@@ -507,6 +595,8 @@
   .about-highlight-card {
     min-height: 125px;
   }
+
+  /* VALUES */
 
   .about-values {
     padding: 35px 6%;
@@ -544,6 +634,8 @@
     padding-top: 18px;
   }
 
+  /* WHY CHOOSE US */
+
   .about-why {
     grid-template-columns: 1fr;
     gap: 25px;
@@ -551,7 +643,13 @@
   }
 
   .about-why-image {
-    height: 220px;
+    width: 100%;
+    height: 260px;
+    border-radius: 17px;
+  }
+
+  .about-why-image img {
+    object-position: center;
   }
 
   .about-why-content {
@@ -566,6 +664,8 @@
   .about-reason p {
     font-size: 12px;
   }
+
+  /* CTA */
 
   .about-cta {
     min-height: 180px;
@@ -590,7 +690,12 @@
   }
 }
 
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
 @media (max-width: 380px) {
+
   .about-hero-content h1 {
     font-size: 32px;
   }
@@ -607,5 +712,36 @@
 
   .about-highlight-card h3 {
     font-size: 12px;
+  }
+
+  .about-why-image {
+    height: 235px;
+  }
+
+  .about-why-content h2 {
+    font-size: 26px;
+  }
+}
+
+/* =========================================
+   LARGE SCREENS
+========================================= */
+
+@media (min-width: 1600px) {
+
+  .about-hero {
+    min-height: 430px;
+  }
+
+  .about-hero-left-image {
+    height: 330px;
+  }
+
+  .about-hero-right-image {
+    height: 400px;
+  }
+
+  .about-why-image {
+    height: 380px;
   }
 }

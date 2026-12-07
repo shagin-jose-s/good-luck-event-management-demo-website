@@ -1,5 +1,9 @@
+/* =========================================
+   HOME PAGE
+========================================= */
+
 .home-page {
-  padding-top: 68px;
+  padding-top: 55px;
   overflow: hidden;
   background: #fffaf5;
   color: #201a16;
@@ -20,7 +24,9 @@
   letter-spacing: 2px;
 }
 
-/* BUTTONS */
+/* =========================================
+   BUTTONS
+========================================= */
 
 .primary-button,
 .secondary-button {
@@ -60,21 +66,37 @@
   color: #fff;
 }
 
-/* HERO */
+/* =========================================
+   HERO SECTION
+========================================= */
 
 .home-hero {
   position: relative;
-  min-height: 340px;
+  margin-top: 0;
+
+  /*
+    Header + category strip space accounted for.
+    Hero and category strip fit in first viewport.
+  */
+
+  height: calc(100svh - 55px - 108px);
+  min-height: 390px;
+
   display: grid;
   grid-template-columns: 39% 61%;
   align-items: stretch;
+
   background: #fbf0e6;
 }
+
+/* LEFT CONTENT */
 
 .hero-content {
   position: relative;
   z-index: 2;
-  padding: 38px 0 35px 10%;
+
+  padding: 35px 0 35px 10%;
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -83,10 +105,13 @@
 
 .hero-content h1 {
   margin: 12px 0 9px;
+
   color: #17110e;
+
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(40px, 4vw, 53px);
+  font-size: clamp(40px, 4.2vw, 58px);
   font-weight: 500;
+
   line-height: 0.99;
   letter-spacing: -1.5px;
 }
@@ -94,6 +119,7 @@
 .hero-content > p {
   max-width: 390px;
   margin: 0;
+
   color: #302a25;
   font-size: 14px;
   line-height: 1.65;
@@ -104,44 +130,91 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
+
+/* RIGHT IMAGE */
 
 .hero-visual {
   position: relative;
-  min-height: 340px;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
 .hero-visual img {
   position: absolute;
   inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
   object-position: center 52%;
+}
+
+/* =========================================
+   HERO IMAGE SMOOTH BLENDING
+========================================= */
+
+.hero-visual::before {
+  content: "";
+
+  position: absolute;
+  z-index: 2;
+
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  width: 48%;
+
+  pointer-events: none;
+
+  background: linear-gradient(
+    90deg,
+    #fbf0e6 0%,
+    rgba(251, 240, 230, 0.98) 12%,
+    rgba(251, 240, 230, 0.88) 28%,
+    rgba(251, 240, 230, 0.62) 48%,
+    rgba(251, 240, 230, 0.32) 68%,
+    rgba(251, 240, 230, 0.10) 86%,
+    transparent 100%
+  );
 }
 
 .hero-image-overlay {
   position: absolute;
   inset: 0;
+
   background: linear-gradient(
-    90deg,
-    rgba(251, 240, 230, 0.65),
-    transparent 28%
+    0deg,
+    rgba(50, 35, 20, 0.10),
+    transparent 35%
   );
+
   pointer-events: none;
 }
 
+/* SLIDER DOTS */
+
 .hero-slider-dots {
   position: absolute;
-  bottom: 13px;
+  z-index: 3;
+
+  bottom: 16px;
   left: 50%;
+
   display: flex;
   gap: 9px;
+
   transform: translateX(-50%);
 }
 
 .hero-slider-dots span {
   width: 9px;
   height: 9px;
+
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.65);
 }
@@ -150,13 +223,18 @@
   background: #ad750d;
 }
 
+/* DECORATIONS */
+
 .hero-decoration {
   position: absolute;
   z-index: 1;
+
   left: -12px;
+
   color: #d7b779;
   font-family: Georgia, serif;
   font-size: 85px;
+
   opacity: 0.65;
   pointer-events: none;
 }
@@ -170,35 +248,49 @@
   transform: rotate(180deg);
 }
 
-/* CATEGORY STRIP */
+/* =========================================
+   CATEGORY STRIP
+========================================= */
 
 .category-strip {
   position: relative;
   z-index: 3;
+
   width: 85%;
   max-width: 1250px;
+
   min-height: 92px;
-  margin: -1px auto 0;
+
+  margin: 0 auto;
   padding: 13px 12px;
+
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   align-items: center;
+
   background: rgba(255, 253, 249, 0.96);
+
   border: 1px solid rgba(177, 122, 36, 0.08);
   border-radius: 15px;
+
   box-shadow: 0 9px 24px rgba(91, 68, 38, 0.08);
 }
 
 .category-item {
   min-height: 52px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   gap: 7px;
+
   color: #a66b08;
   text-decoration: none;
+
   border-right: 1px solid rgba(166, 107, 8, 0.17);
+
   transition: 0.3s ease;
 }
 
@@ -220,17 +312,24 @@
   color: #a66b08;
 }
 
-/* WHAT WE DO */
+/* =========================================
+   WHAT WE DO
+========================================= */
 
 .home-what-we-do {
   max-width: 1440px;
+
   margin: auto;
   padding: 48px 7.5% 38px;
+
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
+
   gap: 55px;
 }
+
+/* IMAGE COLLAGE */
 
 .what-we-do-images {
   position: relative;
@@ -240,7 +339,9 @@
 .what-image {
   position: absolute;
   overflow: hidden;
+
   border: 5px solid #fffaf5;
+
   box-shadow: 0 7px 22px rgba(60, 40, 20, 0.08);
 }
 
@@ -255,8 +356,10 @@
 .what-image-one {
   top: 5px;
   left: 0;
+
   width: 59%;
   height: 205px;
+
   border-radius: 25px;
   transform: rotate(-3deg);
 }
@@ -264,8 +367,10 @@
 .what-image-two {
   top: 22px;
   right: 0;
+
   width: 43%;
   height: 175px;
+
   border-radius: 25px;
   transform: rotate(2deg);
 }
@@ -273,45 +378,59 @@
 .what-image-three {
   bottom: -4px;
   left: 36%;
+
   width: 40%;
   height: 130px;
+
   border-radius: 24px;
   transform: rotate(-1deg);
 }
+
+/* CONTENT */
 
 .what-we-do-content {
   padding: 8px 0;
 }
 
 .what-we-do-content h2 {
-  margin: 8px 0 8px;
+  margin: 8px 0;
+
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(28px, 3vw, 38px);
   font-weight: 500;
+
   line-height: 1.15;
 }
 
 .what-we-do-content > p {
   max-width: 500px;
+
   color: #51483f;
   font-size: 14px;
   line-height: 1.65;
 }
 
+/* SERVICES */
+
 .what-services {
   margin: 17px 0 18px;
+
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
 
 .what-service-item {
   min-height: 55px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   gap: 6px;
+
   border-right: 1px solid rgba(166, 107, 8, 0.18);
+
   color: #a66b08;
   text-align: center;
 }
@@ -332,7 +451,9 @@
   font-weight: 600;
 }
 
-/* FEATURED EVENTS */
+/* =========================================
+   FEATURED EVENTS
+========================================= */
 
 .home-featured {
   padding: 14px 7.5% 35px;
@@ -348,9 +469,11 @@
 
 .center-section-heading h2 {
   margin: 0;
+
   font-family: Georgia, "Times New Roman", serif;
   font-size: 29px;
   font-weight: 500;
+
   text-align: center;
 }
 
@@ -362,6 +485,7 @@
 
 .featured-subtitle {
   margin: 5px 0 18px;
+
   color: #51483f;
   font-size: 13px;
   text-align: center;
@@ -375,10 +499,14 @@
 
 .featured-card {
   overflow: hidden;
+
   display: block;
+
   background: #fff;
   border-radius: 13px;
+
   box-shadow: 0 7px 17px rgba(70, 48, 25, 0.09);
+
   text-decoration: none;
   transition: transform 0.3s ease;
 }
@@ -403,6 +531,7 @@
 .featured-card-info {
   min-height: 51px;
   padding: 9px 14px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -417,22 +546,30 @@
 .featured-card-info span {
   width: 27px;
   height: 27px;
+
   display: grid;
   place-items: center;
+
   border-radius: 50%;
+
   background: #ad750d;
   color: #fff;
 }
 
-/* WHY CHOOSE US */
+/* =========================================
+   WHY CHOOSE US
+========================================= */
 
 .home-why-choose {
   max-width: 1440px;
+
   margin: auto;
   padding: 12px 7.5% 28px;
+
   display: grid;
   grid-template-columns: 1.2fr 2fr;
   align-items: center;
+
   gap: 25px;
 }
 
@@ -449,6 +586,7 @@
 
 .why-heading p {
   margin-top: 5px;
+
   color: #51483f;
   font-size: 13px;
 }
@@ -460,13 +598,18 @@
 
 .why-feature {
   min-height: 65px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   gap: 6px;
+
   color: #a66b08;
+
   border-right: 1px solid rgba(166, 107, 8, 0.18);
+
   text-align: center;
 }
 
@@ -480,17 +623,24 @@
   font-weight: 600;
 }
 
-/* FINAL CTA */
+/* =========================================
+   FINAL CTA
+========================================= */
 
 .home-cta {
   position: relative;
+
   min-height: 105px;
+
   margin: 0 1.3% 14px;
   padding: 15px 8%;
+
   overflow: hidden;
+
   display: flex;
   align-items: center;
   justify-content: flex-end;
+
   border-radius: 15px;
   background: #f4e7d8;
 }
@@ -498,6 +648,7 @@
 .cta-background-image {
   position: absolute;
   inset: 0;
+
   background-image:
     linear-gradient(
       90deg,
@@ -506,6 +657,7 @@
       rgba(255, 250, 245, 0.9) 58%
     ),
     url("https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=85");
+
   background-size: cover;
   background-position: center 45%;
 }
@@ -513,10 +665,13 @@
 .cta-content {
   position: relative;
   z-index: 1;
+
   width: 68%;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   gap: 20px;
 }
 
@@ -528,14 +683,21 @@
 
 .cta-content p {
   margin-top: 4px;
+
   color: #51483f;
   font-size: 13px;
 }
 
-/* TABLET */
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
 
 @media (max-width: 1000px) {
+
   .home-hero {
+    height: calc(100svh - 55px - 108px);
+    min-height: 390px;
+
     grid-template-columns: 42% 58%;
   }
 
@@ -545,6 +707,14 @@
 
   .hero-content h1 {
     font-size: 43px;
+  }
+
+  .hero-visual::before {
+    width: 52%;
+  }
+
+  .category-strip {
+    width: 92%;
   }
 
   .home-what-we-do {
@@ -570,14 +740,20 @@
   }
 }
 
-/* MOBILE */
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
 @media (max-width: 700px) {
+
   .home-page {
     padding-top: 68px;
   }
 
   .home-hero {
+    height: auto;
+    min-height: auto;
+
     grid-template-columns: 1fr;
   }
 
@@ -593,18 +769,51 @@
     max-width: 360px;
   }
 
+  .hero-actions {
+    margin-top: 16px;
+  }
+
   .hero-visual {
+    height: 250px;
     min-height: 250px;
+  }
+
+  .hero-visual img {
+    position: absolute;
+    object-position: center 52%;
+  }
+
+  /* MOBILE IMAGE BLENDING */
+
+  .hero-visual::before {
+    width: 100%;
+    height: 35%;
+
+    top: 0;
+    left: 0;
+    bottom: auto;
+
+    background: linear-gradient(
+      180deg,
+      #fbf0e6 0%,
+      rgba(251, 240, 230, 0.75) 30%,
+      rgba(251, 240, 230, 0.30) 70%,
+      transparent 100%
+    );
   }
 
   .hero-decoration {
     display: none;
   }
 
+  /* CATEGORY STRIP */
+
   .category-strip {
     width: 92%;
+
     margin: 15px auto 0;
     padding: 14px 8px;
+
     grid-template-columns: repeat(3, 1fr);
     row-gap: 14px;
   }
@@ -620,8 +829,11 @@
     padding-top: 12px;
   }
 
+  /* WHAT WE DO */
+
   .home-what-we-do {
     grid-template-columns: 1fr;
+
     gap: 30px;
     padding: 45px 7% 35px;
   }
@@ -637,6 +849,8 @@
   .what-service-item span {
     font-size: 9px;
   }
+
+  /* FEATURED EVENTS */
 
   .home-featured {
     padding: 30px 6%;
@@ -667,6 +881,8 @@
     font-size: 12px;
   }
 
+  /* WHY CHOOSE US */
+
   .home-why-choose {
     padding: 25px 6%;
   }
@@ -684,10 +900,14 @@
     border-right: none;
   }
 
+  /* FINAL CTA */
+
   .home-cta {
     min-height: 175px;
+
     margin: 0 3% 12px;
     padding: 25px 7%;
+
     justify-content: center;
   }
 
@@ -697,8 +917,10 @@
 
   .cta-content {
     width: 100%;
+
     flex-direction: column;
     align-items: flex-start;
+
     gap: 15px;
   }
 
@@ -707,7 +929,12 @@
   }
 }
 
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
 @media (max-width: 380px) {
+
   .hero-actions {
     gap: 8px;
   }
@@ -725,5 +952,33 @@
 
   .what-service-item:nth-child(2) {
     border-right: none;
+  }
+}
+
+/* =========================================
+   LARGE SCREENS
+========================================= */
+
+@media (min-width: 1600px) {
+
+  .home-hero {
+    height: calc(100svh - 55px - 108px);
+    min-height: 500px;
+  }
+
+  .hero-content {
+    padding-left: 12%;
+  }
+
+  .hero-content h1 {
+    font-size: 64px;
+  }
+
+  .hero-content > p {
+    font-size: 16px;
+  }
+
+  .hero-visual img {
+    object-position: center 52%;
   }
 }

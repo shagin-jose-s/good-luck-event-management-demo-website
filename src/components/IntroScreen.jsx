@@ -12,7 +12,7 @@ const IntroScreen = () => {
 
     const timer = setTimeout(() => {
       setShowIntro(false);
-    }, 8000);
+    }, 5000);
 
     return () => clearTimeout(timer);
   }, []);

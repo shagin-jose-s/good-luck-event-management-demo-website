@@ -14,12 +14,27 @@ import {
   Star,
   ShieldCheck,
   Clock,
-  Sparkles,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
 import "./Home.css";
 
+// Homepage Images
+import homePageImage from "../assets/Homepage/Home page.jpg";
+
+import weddingDecorImage from "../assets/Homepage/Wedding Decor.jpg";
+import birthdayPartiesImage from "../assets/Homepage/Birthday Parties.jpg";
+import babyShowersImage from "../assets/Homepage/Baby Showers.jpg";
+import muhurthamImage from "../assets/Homepage/Muhurtham Mandapam.jpg";
+import companyEventsImage from "../assets/Homepage/Company Events.jpg";
+import grandEntrancesImage from "../assets/Homepage/Grand Entrances.jpg";
+
+// What We Do Images
+import whatWeDoImage1 from "../assets/Homepage/whatwedo1.jpg";
+import whatWeDoImage2 from "../assets/Homepage/whatwedo2.jpg";
+import whatWeDoImage3 from "../assets/Homepage/whatwedo3.jpg";
+
+// Event Categories
 const categories = [
   { title: "Wedding", icon: Heart },
   { title: "Birthday", icon: Cake },
@@ -29,29 +44,35 @@ const categories = [
   { title: "Others", icon: CalendarDays },
 ];
 
+// Featured Events - 6 Services
 const services = [
   {
-    title: "Wedding",
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=85",
+    title: "Wedding Decor",
+    image: weddingDecorImage,
   },
   {
-    title: "Birthday",
-    image:
-      "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=900&q=85",
+    title: "Birthday Parties",
+    image: birthdayPartiesImage,
   },
   {
-    title: "Celebration",
-    image:
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=85",
+    title: "Baby Showers",
+    image: babyShowersImage,
   },
   {
-    title: "Corporate",
-    image:
-      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=85",
+    title: "Muhurtham Mandapam",
+    image: muhurthamImage,
+  },
+  {
+    title: "Company Events",
+    image: companyEventsImage,
+  },
+  {
+    title: "Grand Entrances",
+    image: grandEntrancesImage,
   },
 ];
 
+// Why Choose Us
 const whyChoose = [
   { title: "Creative Setups", icon: Star },
   { title: "Quality Assurance", icon: ShieldCheck },
@@ -99,10 +120,12 @@ const Home = () => {
 
         <div className="hero-visual">
           <img
-            src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1800&q=90"
-            alt="Elegant wedding stage with beautiful event decoration"
+            src={homePageImage}
+            alt="Good Luck Event Management"
           />
+
           <div className="hero-image-overlay"></div>
+
           <div className="hero-slider-dots">
             <span className="active"></span>
             <span></span>
@@ -132,32 +155,41 @@ const Home = () => {
       <section className="home-what-we-do">
 
         <div className="what-we-do-images">
+
           <div className="what-image what-image-one">
             <img
-              src="https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=900&q=85"
-              alt="Outdoor wedding decoration"
+              src={whatWeDoImage1}
+              alt="Event decoration and celebration setup"
+              loading="lazy"
             />
           </div>
 
           <div className="what-image what-image-two">
             <img
-              src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=700&q=85"
-              alt="Birthday party decoration"
+              src={whatWeDoImage2}
+              alt="Beautiful birthday party decoration"
+              loading="lazy"
             />
           </div>
 
           <div className="what-image what-image-three">
             <img
-              src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=700&q=85"
-              alt="Elegant wedding setup"
+              src={whatWeDoImage3}
+              alt="Elegant wedding and event setup"
+              loading="lazy"
             />
           </div>
+
         </div>
 
         <div className="what-we-do-content">
-          <span className="section-eyebrow">WHAT WE DO</span>
+          <span className="section-eyebrow">
+            WHAT WE DO
+          </span>
 
-          <h2>Plan · Decorate · Execute</h2>
+          <h2>
+            Plan · Decorate · Execute
+          </h2>
 
           <p>
             From intimate celebrations to grand occasions,
@@ -166,6 +198,7 @@ const Home = () => {
           </p>
 
           <div className="what-services">
+
             <div className="what-service-item">
               <Flower2 />
               <span>Event Planning</span>
@@ -185,19 +218,24 @@ const Home = () => {
               <Users />
               <span>On-Site Support</span>
             </div>
+
           </div>
 
           <Link to="/about" className="primary-button">
             Know More About Us <ArrowRight size={17} />
           </Link>
         </div>
+
       </section>
 
       {/* FEATURED EVENTS */}
       <section className="home-featured">
+
         <div className="center-section-heading">
           <div className="heading-line"></div>
+
           <h2>Our Featured Events</h2>
+
           <div className="heading-line"></div>
         </div>
 
@@ -213,11 +251,16 @@ const Home = () => {
               key={service.title}
             >
               <div className="featured-image">
-                <img src={service.image} alt={service.title} />
+                <img
+                  src={service.image}
+                  alt={service.title}
+                  loading="lazy"
+                />
               </div>
 
               <div className="featured-card-info">
                 <h3>{service.title}</h3>
+
                 <span>
                   <ArrowRight size={17} />
                 </span>
@@ -225,12 +268,15 @@ const Home = () => {
             </Link>
           ))}
         </div>
+
       </section>
 
       {/* WHY CHOOSE US */}
       <section className="home-why-choose">
+
         <div className="why-heading">
           <h2>Why Choose Good Luck?</h2>
+
           <p>
             We focus on the details, so you can enjoy the moment.
           </p>
@@ -241,22 +287,29 @@ const Home = () => {
             const Icon = feature.icon;
 
             return (
-              <div className="why-feature" key={feature.title}>
+              <div
+                className="why-feature"
+                key={feature.title}
+              >
                 <Icon size={34} strokeWidth={1.5} />
+
                 <span>{feature.title}</span>
               </div>
             );
           })}
         </div>
+
       </section>
 
       {/* FINAL CTA */}
       <section className="home-cta">
+
         <div className="cta-background-image"></div>
 
         <div className="cta-content">
           <div>
             <h2>Let’s Plan Your Next Event</h2>
+
             <p>
               Tell us your idea, and we'll make it a beautiful reality.
             </p>
@@ -266,6 +319,7 @@ const Home = () => {
             Contact Us Now <ArrowRight size={17} />
           </Link>
         </div>
+
       </section>
 
     </main>
