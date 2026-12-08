@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -12,87 +12,151 @@ import {
   Clock3,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+
+import {
+  getPublicBlogs,
+  getBlogImageUrl,
+} from "../services/blogApi";
+
 import "./Blog.css";
 
-const articles = [
-  {
-    id: "elegant-weddings",
-    category: "WEDDING",
-    filter: "Weddings",
-    date: "Nov 10, 2026",
-    readTime: "5 min read",
-    title: "Creating an Elegant Wedding Celebration",
-    description:
-      "Discover how thoughtful décor, beautiful arrangements and carefully selected details can transform a wedding celebration into a memorable experience.",
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=90",
-    
-  },
-  {
-    id: "birthday-decoration",
-    category: "BIRTHDAY",
-    filter: "Birthday",
-    date: "Nov 05, 2026",
-    readTime: "4 min read",
-    title: "Beautiful Birthday Décor Ideas",
-    description:
-      "Explore creative birthday decoration ideas, attractive backdrops and special touches that make every birthday celebration feel unique.",
-    image:
-      "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=90",
-    
-  },
-  {
-    id: "event-table-styling",
-    category: "EVENT DÉCOR",
-    filter: "Celebration",
-    date: "Nov 01, 2026",
-    readTime: "6 min read",
-    title: "The Art of Beautiful Table Styling",
-    description:
-      "From centrepieces to table arrangements, discover how small decorative details can create a beautiful setting for your special occasion.",
-    image:
-      "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=90",
-    
-  },
-  {
-    id: "special-celebrations",
-    category: "CELEBRATIONS",
-    filter: "Celebration",
-    date: "Oct 28, 2026",
-    readTime: "5 min read",
-    title: "Making Every Special Occasion Meaningful",
-    description:
-      "Every occasion deserves its own atmosphere. Find inspiration for creating beautiful celebrations with thoughtful planning and personal details.",
-    image:
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=90",
-    
-  },
-];
+// ==========================================
+// BLOG CATEGORIES
+// ==========================================
 
 const categories = [
-  { label: "All Posts", icon: Sparkles },
-  { label: "Weddings", icon: Heart },
-  { label: "Birthday", icon: Gift },
-  { label: "Celebration", icon: PartyPopper },
-  { label: "Corporate", icon: Building2 },
-  { label: "Tips & Guides", icon: Lightbulb },
+  { label: "All Posts", value: "", icon: Sparkles },
+  { label: "Wedding Decor", value: "wedding-decor", icon: Heart },
+  { label: "Birthday Parties", value: "birthday-parties", icon: Gift },
+  { label: "Baby Showers", value: "baby-showers", icon: PartyPopper },
+  {
+    label: "Muhurtham Mandapam",
+    value: "muhurtham-mandapam",
+    icon: Building2,
+  },
+  { label: "Company Events", value: "company-events", icon: Lightbulb },
+  { label: "Grand Entrances", value: "grand-entrances", icon: Sparkles },
 ];
 
+// ==========================================
+// FORMAT DATE
+// ==========================================
+
+const formatDate = (date) => {
+  if (!date) return "";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+// ==========================================
+// CALCULATE READ TIME
+// ==========================================
+
+const getReadTime = (content = "") => {
+  const text = String(content)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .trim();
+
+  const words = text
+    ? text.split(/\s+/).filter(Boolean).length
+    : 0;
+
+  return `${Math.max(1, Math.ceil(words / 200))} min read`;
+};
+
+// ==========================================
+// BLOG PAGE
+// ==========================================
+
 const Blog = () => {
-  const [activeCategory, setActiveCategory] = useState("All Posts");
+  const [activeCategory, setActiveCategory] = useState("");
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
-  const filteredArticles = useMemo(() => {
-    if (activeCategory === "All Posts") {
-      return articles;
-    }
+  // ========================================
+  // FETCH BLOG ARTICLES
+  // ========================================
 
-    return articles.filter(
-      (article) => article.filter === activeCategory
-    );
-  }, [activeCategory]);
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchBlogs = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const blogs = await getPublicBlogs(activeCategory);
+
+        if (!isMounted) return;
+
+        const publishedBlogs = Array.isArray(blogs)
+          ? blogs.filter(
+              (article) => article.status === "published"
+            )
+          : [];
+
+        setArticles(publishedBlogs);
+      } catch (err) {
+        if (!isMounted) return;
+
+        console.error("Blog loading failed:", err);
+
+        setArticles([]);
+        setError(
+          err?.message || "Unable to load articles. Please try again."
+        );
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchBlogs();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeCategory, retryCount]);
+
+  // ========================================
+  // CATEGORY CHANGE
+  // ========================================
+
+  const handleCategoryChange = (category) => {
+    if (category === activeCategory) return;
+
+    setActiveCategory(category);
+  };
+
+  // ========================================
+  // RETRY REQUEST
+  // ========================================
+
+  const handleRetry = () => {
+    setRetryCount((count) => count + 1);
+  };
+
+  // ========================================
+  // RENDER
+  // ========================================
 
   return (
     <main className="blog-page">
+
       {/* BLOG HEADER */}
 
       <section className="blog-heading-section">
@@ -124,19 +188,19 @@ const Blog = () => {
         <div className="blog-filters">
           {categories.map((category) => {
             const Icon = category.icon;
+            const isActive = activeCategory === category.value;
 
             return (
               <button
                 type="button"
-                key={category.label}
-                className={
-                  activeCategory === category.label ? "active" : ""
+                key={category.value || "all"}
+                className={isActive ? "active" : ""}
+                onClick={() =>
+                  handleCategoryChange(category.value)
                 }
-                onClick={() => setActiveCategory(category.label)}
+                aria-pressed={isActive}
               >
-                {category.label !== "All Posts" && (
-                  <Icon size={19} />
-                )}
+                {category.value !== "" && <Icon size={19} />}
 
                 {category.label}
               </button>
@@ -148,84 +212,176 @@ const Blog = () => {
       {/* BLOG ARTICLES */}
 
       <section className="blog-articles-section">
-        {filteredArticles.length > 0 ? (
+
+        {/* LOADING STATE */}
+
+        {loading ? (
+          <div
+            className="blog-empty-state"
+            role="status"
+            aria-live="polite"
+          >
+            <Sparkles size={35} />
+
+            <h3>Loading stories...</h3>
+
+            <p>
+              Please wait while we bring you the latest articles.
+            </p>
+          </div>
+
+        ) : error ? (
+
+          /* ERROR STATE */
+
+          <div className="blog-empty-state" role="alert">
+            <Sparkles size={35} />
+
+            <h3>Unable to load articles.</h3>
+
+            <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={handleRetry}
+            >
+              Try Again
+            </button>
+          </div>
+
+        ) : articles.length > 0 ? (
+
+          /* BLOG ARTICLE LIST */
+
           <div className="blog-article-list">
-            {filteredArticles.map((article, index) => (
-              <article
-                className={`blog-article-card ${
-                  index % 2 !== 0 ? "blog-article-reverse" : ""
-                }`}
-                key={article.id}
-              >
-                <Link
-                  to={`/blog/${article.id}`}
-                  className="blog-card-image"
+            {articles.map((article, index) => {
+              const categoryLabel =
+                categories.find(
+                  (category) =>
+                    category.value === article.category
+                )?.label || article.category;
+
+              const thumbnail = getBlogImageUrl(
+                article.thumbnail_url
+              );
+
+              return (
+                <article
+                  className={`blog-article-card ${
+                    index % 2 !== 0
+                      ? "blog-article-reverse"
+                      : ""
+                  }`}
+                  key={article.id}
                 >
-                  <img
-                    src={article.image}
-                    alt={article.title}
-                    loading="lazy"
-                  />
 
-                  <span className="blog-image-number">
-                    {article.number}
-                  </span>
-
-                  <span className="blog-image-arrow">
-                    <ArrowUpRight size={22} />
-                  </span>
-                </Link>
-
-                <div className="blog-card-content">
-                  <div className="blog-card-meta">
-                    <span>
-                      <CalendarDays size={15} />
-                      {article.date}
-                    </span>
-
-                    <span>
-                      <Clock3 size={15} />
-                      {article.readTime}
-                    </span>
-                  </div>
-
-                  <div className="blog-card-category">
-                    {article.category}
-                    <span>•</span>
-                    EVENT INSPIRATION
-                  </div>
-
-                  <h2>{article.title}</h2>
-
-                  <p>{article.description}</p>
+                  {/* ARTICLE IMAGE */}
 
                   <Link
-                    to={`/blog/${article.id}`}
-                    className="blog-explore-button"
+                    to={`/blog/${article.slug}`}
+                    className="blog-card-image"
+                    aria-label={`Read ${article.title}`}
                   >
-                    Explore
-                    <ArrowRight size={19} />
+                    {thumbnail && (
+                      <img
+                        src={thumbnail}
+                        alt={article.title}
+                        loading="lazy"
+                      />
+                    )}
+
+                    <span className="blog-image-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
+                    <span className="blog-image-arrow">
+                      <ArrowUpRight size={22} />
+                    </span>
                   </Link>
-                </div>
-              </article>
-            ))}
+
+                  {/* ARTICLE CONTENT */}
+
+                  <div className="blog-card-content">
+
+                    {/* DATE AND READ TIME */}
+
+                    <div className="blog-card-meta">
+                      <span>
+                        <CalendarDays size={15} />
+
+                        {formatDate(
+                          article.published_at ||
+                          article.created_at
+                        )}
+                      </span>
+
+                      <span>
+                        <Clock3 size={15} />
+
+                        {getReadTime(article.content)}
+                      </span>
+                    </div>
+
+                    {/* CATEGORY */}
+
+                    <div className="blog-card-category">
+                      {categoryLabel}
+
+                      <span>•</span>
+
+                      EVENT INSPIRATION
+                    </div>
+
+                    {/* TITLE */}
+
+                    <h2>{article.title}</h2>
+
+                    {/* DESCRIPTION */}
+
+                    <p>{article.description}</p>
+
+                    {/* EXPLORE BUTTON */}
+
+                    <Link
+                      to={`/blog/${article.slug}`}
+                      className="blog-explore-button"
+                    >
+                      Explore
+
+                      <ArrowRight size={19} />
+                    </Link>
+
+                  </div>
+                </article>
+              );
+            })}
           </div>
+
         ) : (
+
+          /* EMPTY STATE */
+
           <div className="blog-empty-state">
             <Sparkles size={35} />
+
             <h3>Something exciting is coming soon.</h3>
+
             <p>
               We are preparing more stories and inspiration for this
               category. Check back soon!
             </p>
-            <button onClick={() => setActiveCategory("All Posts")}>
+
+            <button
+              type="button"
+              onClick={() => handleCategoryChange("")}
+            >
               View All Posts
             </button>
           </div>
         )}
       </section>
 
-      {/* CTA */}
+      {/* CALL TO ACTION */}
 
       <section className="blog-cta">
         <span className="blog-cta-eyebrow">
@@ -238,13 +394,17 @@ const Blog = () => {
           next moment beautiful.
         </h2>
 
-        <p>Tell us about the celebration you're planning.</p>
+        <p>
+          Tell us about the celebration you're planning.
+        </p>
 
         <Link to="/contact" className="blog-cta-button">
           Plan Your Event
+
           <ArrowUpRight size={18} />
         </Link>
       </section>
+
     </main>
   );
 };

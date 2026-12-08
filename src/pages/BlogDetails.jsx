@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 
 import {
@@ -11,307 +11,255 @@ import {
   List,
   CheckCircle2,
   Lightbulb,
+  Copy,
+  MessageCircle,
+  Share2,
 } from "lucide-react";
+
+import {
+  getBlogBySlug,
+  getPublicBlogs,
+  getBlogImageUrl,
+} from "../services/blogApi";
 
 import "./BlogDetails.css";
 
-/* =========================================
-   BLOG ARTICLES DATA
-========================================= */
-
-const articles = {
-  "elegant-weddings": {
-    category: "WEDDING",
-    date: "Nov 10, 2026",
-    readTime: "5 min read",
-
-    title: "Creating an Elegant Wedding Celebration",
-
-    subtitle:
-      "Thoughtful details, beautiful styling and moments that last a lifetime.",
-
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=90",
-
-    introduction:
-      "A wedding is more than a celebration. It is a gathering of people, emotions and memories. Every detail contributes to the atmosphere of this special day.",
-
-    sections: [
-      {
-        heading: "Setting the Atmosphere",
-
-        text:
-          "The right décor helps establish the mood of a wedding. Thoughtful arrangements, coordinated details and beautiful surroundings can bring the celebration together.",
-
-        images: [
-          "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-
-      {
-        heading: "The Beauty of Small Details",
-
-        text:
-          "Table styling, floral arrangements, lighting and decorative elements all play a role in creating a cohesive celebration.",
-
-        images: [
-          "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-
-      {
-        heading: "Creating a Personal Experience",
-
-        text:
-          "Every couple has a different vision. Combining personal preferences with thoughtful event styling helps create an experience that feels unique and meaningful.",
-
-        images: [
-          "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-    ],
-
-    highlights: [
-      "Thoughtful event styling",
-      "Beautiful floral arrangements",
-      "Elegant table decorations",
-      "A setting that reflects your vision",
-    ],
-
-    closing:
-      "Every couple has a different vision. The best celebration is one that feels personal and meaningful to them.",
-  },
-
-  "birthday-decoration": {
-    category: "BIRTHDAY",
-    date: "Nov 05, 2026",
-    readTime: "4 min read",
-
-    title: "Beautiful Birthday Décor Ideas",
-
-    subtitle:
-      "Creative backdrops and decorative details for memorable birthday moments.",
-
-    image:
-      "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1800&q=90",
-
-    introduction:
-      "A birthday celebration is an opportunity to create a setting that reflects the personality and style of the person being celebrated.",
-
-    sections: [
-      {
-        heading: "Create a Celebration Backdrop",
-
-        text:
-          "A well-planned backdrop can become the visual centre of a birthday celebration and provide a beautiful space for photographs.",
-
-        images: [
-          "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-
-      {
-        heading: "Bring the Details Together",
-
-        text:
-          "Coordinate the table arrangements, decorative elements and colour palette to create a consistent celebration theme.",
-
-        images: [
-          "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1533294455009-a7b22e0e0c8c?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-    ],
-
-    highlights: [
-      "Creative birthday themes",
-      "Decorative backdrops",
-      "Coordinated table styling",
-      "Personalised celebration details",
-    ],
-
-    closing:
-      "Whether simple or elaborate, a thoughtfully styled birthday celebration can create memories that stay with everyone.",
-  },
-
-  "event-table-styling": {
-    category: "EVENT DÉCOR",
-    date: "Nov 01, 2026",
-    readTime: "6 min read",
-
-    title: "The Art of Beautiful Table Styling",
-
-    subtitle:
-      "Discover how decorative details can transform an event table.",
-
-    image:
-      "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1800&q=90",
-
-    introduction:
-      "Table styling is an important part of the overall event experience. It brings together colours, textures and decorative elements in one setting.",
-
-    sections: [
-      {
-        heading: "Choose a Consistent Style",
-
-        text:
-          "Start with a clear visual direction. Coordinating the table elements with the overall event theme helps create a balanced appearance.",
-
-        images: [
-          "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-
-      {
-        heading: "Focus on the Centrepiece",
-
-        text:
-          "A centrepiece can become the focal point of a table. Choose decorative elements that complement the arrangement without overcrowding it.",
-
-        images: [
-          "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-    ],
-
-    highlights: [
-      "Coordinated table arrangements",
-      "Decorative centrepieces",
-      "Floral styling",
-      "Balanced colour combinations",
-    ],
-
-    closing:
-      "The smallest details can make a meaningful difference to the overall look and feel of an event.",
-  },
-
-  "special-celebrations": {
-    category: "CELEBRATIONS",
-    date: "Oct 28, 2026",
-    readTime: "5 min read",
-
-    title: "Making Every Special Occasion Meaningful",
-
-    subtitle:
-      "Thoughtful planning for the occasions that matter most.",
-
-    image:
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1800&q=90",
-
-    introduction:
-      "Every celebration has its own purpose and personality. The planning and styling should reflect what makes that occasion special.",
-
-    sections: [
-      {
-        heading: "Understand the Occasion",
-
-        text:
-          "Begin by understanding the type of event, the people involved and the atmosphere you want to create.",
-
-        images: [
-          "https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-
-      {
-        heading: "Bring Your Ideas Together",
-
-        text:
-          "Thoughtful coordination of décor, event arrangements and decorative details helps create a celebration that feels complete.",
-
-        images: [
-          "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=85",
-
-          "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=85",
-        ],
-      },
-    ],
-
-    highlights: [
-      "Personalised event concepts",
-      "Creative decoration ideas",
-      "Thoughtful planning",
-      "Coordinated celebration details",
-    ],
-
-    closing:
-      "Whatever the occasion, the goal is to create an experience that feels meaningful to the people celebrating it.",
-  },
+// ==========================================
+// BLOG CATEGORIES
+// ==========================================
+
+const categoryNames = {
+  "wedding-decor": "Wedding Decor",
+  "birthday-parties": "Birthday Parties",
+  "baby-showers": "Baby Showers",
+  "muhurtham-mandapam": "Muhurtham Mandapam",
+  "company-events": "Company Events",
+  "grand-entrances": "Grand Entrances",
 };
 
-/* =========================================
-   BLOG DETAILS COMPONENT
-========================================= */
+// ==========================================
+// FORMAT DATE
+// ==========================================
+
+const formatDate = (date) => {
+  if (!date) return "";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    month: "long",
+    day: "2-digit",
+    year: "numeric",
+  });
+};
+
+// ==========================================
+// CALCULATE READ TIME
+// ==========================================
+
+const getReadTime = (content = "") => {
+  const text = String(content)
+    .replace(/<[^>]*>/g, " ")
+    .trim();
+
+  const words = text.split(/\s+/).filter(Boolean).length;
+
+  return `${Math.max(1, Math.ceil(words / 200))} min read`;
+};
+
+// ==========================================
+// RESOLVE ARTICLE IMAGE
+// ==========================================
+
+const getArticleImage = (image) => {
+  if (!image) return "";
+
+  const imageUrl =
+    typeof image === "string"
+      ? image
+      : image.image_url || image.url || "";
+
+  return getBlogImageUrl(imageUrl);
+};
+
+// ==========================================
+// BLOG DETAILS PAGE
+// ==========================================
 
 const BlogDetails = () => {
   const { id } = useParams();
 
-  const article = articles[id];
+  const [article, setArticle] = useState(null);
+  const [relatedArticles, setRelatedArticles] = useState([]);
 
-  if (!article) {
-    return <Navigate to="/blog" replace />;
-  }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
 
-  /* Related articles */
+  // ========================================
+  // FETCH ARTICLE AND RELATED BLOGS
+  // ========================================
 
-  const relatedArticles = Object.entries(articles)
-    .filter(([articleId]) => articleId !== id)
-    .slice(0, 3);
+  useEffect(() => {
+    let isMounted = true;
 
-  /* Share URL */
+    const fetchArticle = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        setArticle(null);
+        setRelatedArticles([]);
+
+        const [currentArticle, blogs] = await Promise.all([
+          getBlogBySlug(id),
+          getPublicBlogs(),
+        ]);
+
+        if (!isMounted) return;
+
+        // Validate published article
+
+        if (
+          !currentArticle ||
+          currentArticle.status !== "published"
+        ) {
+          setArticle(null);
+          return;
+        }
+
+        setArticle(currentArticle);
+
+        // Get related published articles
+
+        const publishedBlogs = Array.isArray(blogs)
+          ? blogs.filter(
+              (blog) =>
+                blog.status === "published" &&
+                blog.slug !== currentArticle.slug
+            )
+          : [];
+
+        setRelatedArticles(publishedBlogs.slice(0, 3));
+
+      } catch (err) {
+        if (!isMounted) return;
+
+        console.error("Blog details loading failed:", err);
+
+        setError(
+          err.message || "Unable to load this article."
+        );
+
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    if (id) {
+      fetchArticle();
+    } else {
+      setLoading(false);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  // ========================================
+  // CATEGORY LABEL
+  // ========================================
+
+  const category = useMemo(() => {
+    if (!article) return "";
+
+    return (
+      categoryNames[article.category] ||
+      article.category ||
+      "Event Inspiration"
+    );
+  }, [article]);
+
+  // ========================================
+  // ARTICLE CONTENT
+  // ========================================
+
+  const contentParagraphs = useMemo(() => {
+    if (!article?.content) return [];
+
+    return String(article.content)
+      .split(/\n+/)
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean);
+  }, [article]);
+
+  // ========================================
+  // ARTICLE IMAGES
+  // ========================================
+
+  const images = useMemo(() => {
+    return Array.isArray(article?.images)
+      ? article.images
+      : [];
+  }, [article]);
+
+  // ========================================
+  // SHARE URL
+  // ========================================
 
   const shareUrl =
-    typeof window !== "undefined" ? window.location.href : "";
+    typeof window !== "undefined"
+      ? window.location.href
+      : "";
 
-  /* Copy link */
+  // ========================================
+  // COPY ARTICLE LINK
+  // ========================================
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      alert("Article link copied!");
+
+      setCopyMessage("Link copied!");
+
+      window.setTimeout(() => {
+        setCopyMessage("");
+      }, 2500);
+
     } catch {
-      alert("Unable to copy the link. Please copy it from your browser.");
+      setCopyMessage("Unable to copy link.");
+
+      window.setTimeout(() => {
+        setCopyMessage("");
+      }, 2500);
     }
   };
 
-  /* WhatsApp share */
+  // ========================================
+  // SHARE ON WHATSAPP
+  // ========================================
 
   const shareWhatsApp = () => {
+    if (!article) return;
+
+    const message = `${article.title} ${shareUrl}`;
+
     window.open(
-      `https://wa.me/?text=${encodeURIComponent(
-        article.title + " " + shareUrl
-      )}`,
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer"
     );
   };
 
-  /* Facebook share */
+  // ========================================
+  // SHARE ON FACEBOOK
+  // ========================================
 
   const shareFacebook = () => {
     window.open(
@@ -323,21 +271,72 @@ const BlogDetails = () => {
     );
   };
 
+  // ========================================
+  // LOADING STATE
+  // ========================================
+
+  if (loading) {
+    return (
+      <main className="blog-details-page">
+        <div className="blog-empty-state">
+          <Lightbulb size={35} />
+
+          <h3>Loading article...</h3>
+
+          <p>Please wait while we load the story.</p>
+        </div>
+      </main>
+    );
+  }
+
+  // ========================================
+  // ERROR STATE
+  // ========================================
+
+  if (error) {
+    return (
+      <main className="blog-details-page">
+        <div className="blog-empty-state">
+          <Lightbulb size={35} />
+
+          <h3>Unable to load article.</h3>
+
+          <p>{error}</p>
+
+          <Link to="/blog">
+            <ArrowLeft size={16} />
+            Back to Blog
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ========================================
+  // ARTICLE NOT FOUND
+  // ========================================
+
+  if (!article) {
+    return <Navigate to="/blog" replace />;
+  }
+
+  // ========================================
+  // RENDER BLOG DETAILS
+  // ========================================
+
   return (
     <main className="blog-details-page">
 
       {/* =====================================
-          ARTICLE HERO
+          HERO SECTION
       ===================================== */}
 
       <section className="blog-details-hero">
-
         <div className="blog-details-hero-inner">
 
           {/* Breadcrumb */}
 
           <div className="blog-details-breadcrumb">
-
             <Link to="/blog">
               <ArrowLeft size={14} />
               Back to Journal
@@ -346,74 +345,118 @@ const BlogDetails = () => {
             <span>/</span>
 
             <span className="breadcrumb-current">
-              {article.category}
+              {category}
             </span>
-
           </div>
 
-          {/* Article heading */}
+          {/* Article Heading */}
 
           <div className="blog-details-heading">
-
             <span className="blog-details-eyebrow">
-              ✧ {article.category}
+              ✧ {category}
             </span>
 
             <h1>{article.title}</h1>
 
-            <p>{article.subtitle}</p>
+            <p>{article.description}</p>
+
+            {/* Article Meta */}
 
             <div className="blog-details-meta">
-
               <span>
                 <CalendarDays size={17} />
-                {article.date}
+
+                {formatDate(
+                  article.published_at || article.created_at
+                )}
               </span>
 
               <span>
                 <Clock3 size={17} />
-                {article.readTime}
+
+                {getReadTime(article.content)}
               </span>
 
               <span>
                 <Tag size={17} />
-                {article.category}
-              </span>
 
+                {category}
+              </span>
             </div>
 
+            {/* Social Sharing */}
+
+            <div className="blog-share">
+              <span>Share this story</span>
+
+              <button
+                type="button"
+                onClick={copyLink}
+                aria-label="Copy article link"
+                title="Copy link"
+              >
+                <Copy size={16} />
+              </button>
+
+              <button
+                type="button"
+                onClick={shareWhatsApp}
+                aria-label="Share on WhatsApp"
+                title="WhatsApp"
+              >
+                <MessageCircle size={16} />
+              </button>
+
+              <button
+                type="button"
+                onClick={shareFacebook}
+                aria-label="Share on Facebook"
+                title="Facebook"
+              >
+                <Share2 size={18} />
+              </button>
+            </div>
+
+            {copyMessage && (
+              <span
+                role="status"
+                className="blog-copy-message"
+              >
+                {copyMessage}
+              </span>
+            )}
           </div>
 
-          {/* Featured image */}
+          {/* Featured Image */}
 
-          <div className="blog-details-hero-image">
-
-            <img
-              src={article.image}
-              alt={article.title}
-            />
-
-          </div>
+          {article.thumbnail_url && (
+            <div className="blog-details-hero-image">
+              <img
+                src={getBlogImageUrl(article.thumbnail_url)}
+                alt={article.title}
+                fetchPriority="high"
+              />
+            </div>
+          )}
 
         </div>
-
       </section>
 
-
       {/* =====================================
-          ARTICLE BODY + SIDEBAR
+          MAIN ARTICLE LAYOUT
       ===================================== */}
 
       <section className="blog-details-layout">
 
-        {/* ARTICLE CONTENT */}
+        {/* ===================================
+            ARTICLE CONTENT
+        =================================== */}
 
         <article className="blog-details-content">
 
           {/* Introduction */}
 
           <div className="blog-introduction-wrapper">
-
             <span className="blog-content-eyebrow">
               THE STORY
             </span>
@@ -422,109 +465,120 @@ const BlogDetails = () => {
               className="blog-details-introduction"
               id="top"
             >
-              {article.introduction}
+              {article.description}
             </p>
-
           </div>
 
+          {/* Article Paragraphs */}
 
-          {/* Dynamic sections */}
+          {contentParagraphs.map((paragraph, index) => {
+            const image = images[index];
+            const imageUrl = getArticleImage(image);
 
-          {article.sections.map((section, index) => (
+            return (
+              <section
+                className="blog-article-section"
+                key={index}
+                id={`section-${index + 1}`}
+              >
+                <span className="blog-section-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-            <section
-              className="blog-article-section"
-              key={`${section.heading}-${index}`}
-              id={`section-${index + 1}`}
-            >
+                <p className="blog-content-paragraph">
+                  {paragraph}
+                </p>
 
-              <div className="blog-section-number">
-                {String(index + 1).padStart(2, "0")}
-              </div>
-
-              <h2 className="blog-content-heading">
-                {section.heading}
-              </h2>
-
-              <p className="blog-content-paragraph">
-                {section.text}
-              </p>
-
-
-              {/* Dynamic image gallery */}
-
-              {section.images?.length > 0 && (
-
-                <div className="blog-content-gallery">
-
-                  {section.images.map((image, imageIndex) => (
-
-                    <div
-                      className="blog-content-image"
-                      key={`${image}-${imageIndex}`}
-                    >
-
+                {imageUrl && (
+                  <div className="blog-content-gallery">
+                    <figure className="blog-content-image">
                       <img
-                        src={image}
-                        alt={`${section.heading} - Image ${imageIndex + 1}`}
+                        src={imageUrl}
+                        alt={`${article.title} - Image ${index + 1}`}
                         loading="lazy"
                       />
+                    </figure>
+                  </div>
+                )}
+              </section>
+            );
+          })}
 
-                    </div>
+          {/* Remaining Article Images */}
 
-                  ))}
+          {images
+            .slice(contentParagraphs.length)
+            .some((image) => getArticleImage(image)) && (
+            <div className="blog-content-gallery">
+              {images
+                .slice(contentParagraphs.length)
+                .map((image, index) => {
+                  const imageUrl = getArticleImage(image);
 
-                </div>
+                  if (!imageUrl) return null;
 
-              )}
+                  return (
+                    <figure
+                      className="blog-content-image"
+                      key={image.id || index}
+                    >
+                      <img
+                        src={imageUrl}
+                        alt={`${article.title} - Image ${
+                          contentParagraphs.length + index + 1
+                        }`}
+                        loading="lazy"
+                      />
+                    </figure>
+                  );
+                })}
+            </div>
+          )}
 
-            </section>
-
-          ))}
-
-
-          {/* Quick tips */}
+          {/* Quick Tips */}
 
           <section
             className="blog-highlights"
             id="quick-tips"
           >
-
             <div className="blog-highlights-heading">
-
               <div className="blog-highlights-icon">
                 <Lightbulb size={25} />
               </div>
 
               <div>
                 <span>THE DETAILS THAT MATTER</span>
+
                 <h2>Ideas to take inspiration from.</h2>
               </div>
-
             </div>
 
             <div className="blog-highlights-list">
+              <div>
+                <span className="highlight-number">01</span>
 
-              {article.highlights.map((highlight, index) => (
+                <CheckCircle2 size={17} />
 
-                <div key={highlight}>
+                <p>Explore creative event ideas.</p>
+              </div>
 
-                  <span className="highlight-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+              <div>
+                <span className="highlight-number">02</span>
 
-                  <CheckCircle2 size={17} />
+                <CheckCircle2 size={17} />
 
-                  <p>{highlight}</p>
+                <p>Discover beautiful decoration concepts.</p>
+              </div>
 
-                </div>
+              <div>
+                <span className="highlight-number">03</span>
 
-              ))}
+                <CheckCircle2 size={17} />
 
+                <p>Plan your celebration with thoughtful details.</p>
+              </div>
             </div>
-
           </section>
-
 
           {/* Conclusion */}
 
@@ -532,19 +586,44 @@ const BlogDetails = () => {
             id="conclusion"
             className="blog-conclusion"
           >
-
             <span className="blog-content-eyebrow">
               FINAL THOUGHTS
             </span>
 
             <h2>Making Every Moment Meaningful</h2>
 
-            <p>{article.closing}</p>
-
+            <p>{article.description}</p>
           </section>
 
-        </article>
+          {/* Share Actions */}
 
+          <div className="blog-share-actions">
+            <button
+              type="button"
+              onClick={copyLink}
+            >
+              <Copy size={15} />
+              Copy Link
+            </button>
+
+            <button
+              type="button"
+              onClick={shareWhatsApp}
+            >
+              <MessageCircle size={15} />
+              Share on WhatsApp
+            </button>
+
+            <button
+              type="button"
+              onClick={shareFacebook}
+            >
+              <Share2 size={18} />
+              Share on Facebook
+            </button>
+          </div>
+
+        </article>
 
         {/* =====================================
             SIDEBAR
@@ -552,36 +631,29 @@ const BlogDetails = () => {
 
         <aside className="blog-details-sidebar">
 
-
           {/* Table of Contents */}
 
           <div className="blog-sidebar-card blog-toc">
-
             <div className="blog-sidebar-heading">
-
               <List size={22} />
 
               <h3>On This Page</h3>
-
             </div>
 
             <nav>
-
               <a href="#top">
                 <span />
                 Introduction
               </a>
 
-              {article.sections.map((section, index) => (
-
+              {contentParagraphs.map((_, index) => (
                 <a
                   href={`#section-${index + 1}`}
-                  key={section.heading}
+                  key={index}
                 >
                   <span />
-                  {section.heading}
+                  Section {index + 1}
                 </a>
-
               ))}
 
               <a href="#quick-tips">
@@ -593,16 +665,12 @@ const BlogDetails = () => {
                 <span />
                 Conclusion
               </a>
-
             </nav>
-
           </div>
 
-
-          {/* Enquiry card */}
+          {/* Enquiry Card */}
 
           <div className="blog-sidebar-card blog-enquiry-card">
-
             <div className="blog-enquiry-icon">
               <CalendarDays size={28} />
             </div>
@@ -618,78 +686,79 @@ const BlogDetails = () => {
 
             <Link to="/contact">
               Enquire Now
+
               <ArrowUpRight size={17} />
             </Link>
-
           </div>
 
-
-          {/* Related posts */}
+          {/* Related Stories */}
 
           <div className="blog-related-posts">
-
             <span className="blog-content-eyebrow">
               KEEP EXPLORING
             </span>
 
             <h3>Related Stories</h3>
 
-            {relatedArticles.map(([relatedId, related]) => (
-
+            {relatedArticles.map((related) => (
               <Link
-                to={`/blog/${relatedId}`}
+                to={`/blog/${related.slug}`}
                 className="blog-related-card"
-                key={relatedId}
+                key={related.id}
               >
-
                 <div className="blog-related-image">
-
-                  <img
-                    src={related.image}
-                    alt={related.title}
-                    loading="lazy"
-                  />
-
+                  {related.thumbnail_url && (
+                    <img
+                      src={getBlogImageUrl(related.thumbnail_url)}
+                      alt={related.title}
+                      loading="lazy"
+                    />
+                  )}
                 </div>
 
                 <div className="blog-related-info">
-
-                  <span>{related.category}</span>
+                  <span>
+                    {categoryNames[related.category] ||
+                      related.category}
+                  </span>
 
                   <h4>{related.title}</h4>
 
                   <small>
                     <CalendarDays size={12} />
-                    {related.date}
+
+                    {formatDate(
+                      related.published_at || related.created_at
+                    )}
                   </small>
-
                 </div>
-
               </Link>
-
             ))}
+
+            {relatedArticles.length === 0 && (
+              <p className="blog-related-empty">
+                More stories are coming soon.
+              </p>
+            )}
 
             <Link
               to="/blog"
               className="blog-view-all"
             >
               View All Stories
+
               <ArrowRight size={16} />
             </Link>
-
           </div>
 
         </aside>
-
       </section>
-
 
       {/* =====================================
           BOTTOM CTA
       ===================================== */}
 
       <section className="blog-details-cta">
-
         <span className="blog-details-cta-eyebrow">
           LET'S CREATE SOMETHING BEAUTIFUL
         </span>
@@ -700,32 +769,28 @@ const BlogDetails = () => {
           of your own?
         </h2>
 
-        <p>
-          Share your ideas with our team.
-        </p>
+        <p>Share your ideas with our team.</p>
 
         <Link
           to="/contact"
           className="blog-details-cta-button"
         >
           Enquire Now
+
           <ArrowUpRight size={18} />
         </Link>
-
       </section>
-
 
       {/* =====================================
           BACK TO BLOG
       ===================================== */}
 
       <div className="blog-details-back">
-
         <Link to="/blog">
           <ArrowLeft size={17} />
+
           Back to All Stories
         </Link>
-
       </div>
 
     </main>

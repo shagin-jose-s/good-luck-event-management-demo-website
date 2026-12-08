@@ -1477,3 +1477,119 @@
   }
 
 }
+
+/* =========================================
+   BLOG SHARE ACTIONS
+========================================= */
+
+.blog-share-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 35px;
+  padding-top: 25px;
+  border-top: 1px solid rgba(166, 123, 57, 0.18);
+}
+
+.blog-share-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 40px;
+  padding: 0 15px;
+
+  border: 1px solid rgba(166, 123, 57, 0.25);
+  border-radius: 5px;
+
+  background: #fffaf5;
+  color: var(--gold-dark);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.blog-share-actions button:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold-dark);
+  background: var(--gold-dark);
+  color: #fff;
+}
+
+
+/* =========================================
+   COPY LINK MESSAGE
+========================================= */
+
+.blog-copy-message {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--gold-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+
+/* =========================================
+   RELATED POSTS EMPTY STATE
+========================================= */
+
+.blog-related-empty {
+  margin: 10px 0 20px;
+  color: var(--text-light);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+
+/* =========================================
+   ERROR STATE BACK LINK
+========================================= */
+
+.blog-details-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  margin-top: 18px;
+  color: var(--gold-dark);
+
+  font-size: 13px;
+  font-weight: 600;
+
+  transition: gap 0.3s ease;
+}
+
+.blog-details-back-link:hover {
+  gap: 14px;
+}
+
+
+/* =========================================
+   MOBILE SHARE ACTIONS
+========================================= */
+
+@media (max-width: 600px) {
+  .blog-share-actions {
+    gap: 9px;
+    margin-top: 25px;
+    padding-top: 20px;
+  }
+
+  .blog-share-actions button {
+    min-height: 37px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .blog-share-actions button svg {
+    width: 14px;
+    height: 14px;
+  }
+}
