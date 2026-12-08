@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +19,26 @@ import {
 } from "../services/eventApi";
 
 import "./Events.css";
+
+// ==========================================
+// DEFAULT CATEGORY IMAGES
+// ==========================================
+
+import weddingDefault from "../assets/Homepage/Wedding Decor.jpg";
+import birthdayDefault from "../assets/Homepage/Birthday Parties.jpg";
+import babyShowerDefault from "../assets/Homepage/Baby Showers.jpg";
+import muhurthamDefault from "../assets/Homepage/Muhurtham Mandapam.jpg";
+import companyDefault from "../assets/Homepage/Company Events.jpg";
+import grandEntranceDefault from "../assets/Homepage/Grand Entrances.jpg";
+
+const defaultEventImages = {
+  "wedding-decor": weddingDefault,
+  "birthday-parties": birthdayDefault,
+  "baby-showers": babyShowerDefault,
+  "muhurtham-mandapam": muhurthamDefault,
+  "company-events": companyDefault,
+  "grand-entrances": grandEntranceDefault,
+};
 
 // ==========================================
 // EVENT PROCESS
@@ -42,53 +63,14 @@ const BotanicalDecoration = ({ className = "" }) => (
     fill="none"
     aria-hidden="true"
   >
-    <path
-      d="M8 145C34 116 46 78 94 12"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-
-    <path
-      d="M27 119C8 111 5 96 8 83C23 88 33 101 27 119Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M40 99C22 83 24 67 32 55C46 68 50 84 40 99Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M55 77C43 57 50 43 62 34C70 51 68 66 55 77Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M72 52C67 32 79 19 93 16C96 34 88 47 72 52Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M26 121C44 119 54 127 58 140C41 143 29 135 26 121Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M46 91C64 85 77 92 82 105C64 111 51 104 46 91Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-
-    <path
-      d="M65 64C83 56 97 62 103 75C86 84 73 77 65 64Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
+    <path d="M8 145C34 116 46 78 94 12" stroke="currentColor" strokeWidth="2" />
+    <path d="M27 119C8 111 5 96 8 83C23 88 33 101 27 119Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M40 99C22 83 24 67 32 55C46 68 50 84 40 99Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M55 77C43 57 50 43 62 34C70 51 68 66 55 77Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M72 52C67 32 79 19 93 16C96 34 88 47 72 52Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M26 121C44 119 54 127 58 140C41 143 29 135 26 121Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M46 91C64 85 77 92 82 105C64 111 51 104 46 91Z" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M65 64C83 56 97 62 103 75C86 84 73 77 65 64Z" stroke="currentColor" strokeWidth="1.6" />
   </svg>
 );
 
@@ -136,7 +118,7 @@ const Events = () => {
         ? imageResult.data
         : [];
 
-      // Map categories with their uploaded images
+      // Map categories with admin and default images
       const updatedEvents = categories.map((category) => {
         const categoryImages = images
           .filter(
@@ -145,15 +127,23 @@ const Events = () => {
               image.image_url
           )
           .sort(
-            (a, b) => new Date(a.created_at) - new Date(b.created_at)
+            (a, b) =>
+              new Date(b.created_at) - new Date(a.created_at)
           );
+
+        const defaultImage =
+          defaultEventImages[category.category_slug] || "";
+
+        const adminImage =
+          categoryImages.length > 0
+            ? getEventImageUrl(categoryImages[0].image_url)
+            : "";
 
         return {
           id: category.category_slug,
           title: category.category_name,
-          image: categoryImages.length > 0
-            ? getEventImageUrl(categoryImages[0].image_url)
-            : null,
+          image: adminImage || defaultImage,
+          defaultImage,
         };
       });
 
@@ -173,10 +163,23 @@ const Events = () => {
     loadEvents();
   }, [loadEvents]);
 
-  // Wedding image for hero
+  // ==========================================
+  // HERO IMAGE
+  // ==========================================
+
   const weddingImage = events.find(
     (event) => event.id === "wedding-decor"
-  )?.image;
+  );
+
+  // ==========================================
+  // IMAGE FALLBACK
+  // ==========================================
+
+  const handleImageError = (event, defaultImage) => {
+    if (event.currentTarget.src !== defaultImage && defaultImage) {
+      event.currentTarget.src = defaultImage;
+    }
+  };
 
   // ==========================================
   // RENDER
@@ -235,19 +238,25 @@ const Events = () => {
 
           {loading ? (
             <div className="event-image-placeholder" />
-          ) : weddingImage ? (
-            <img
-              src={weddingImage}
-              alt="Wedding decoration"
-            />
           ) : (
-            <div className="event-image-placeholder" />
+            <img
+              src={
+                weddingImage?.image ||
+                defaultEventImages["wedding-decor"]
+              }
+              alt="Wedding decoration"
+              onError={(e) =>
+                handleImageError(
+                  e,
+                  defaultEventImages["wedding-decor"]
+                )
+              }
+            />
           )}
 
         </div>
 
       </section>
-
 
       {/* =====================================
           EVENT CATEGORIES
@@ -276,7 +285,6 @@ const Events = () => {
 
         </div>
 
-
         {/* LOADING */}
 
         {loading && (
@@ -285,11 +293,9 @@ const Events = () => {
           </p>
         )}
 
-
         {/* ERROR */}
 
         {!loading && error && (
-
           <div className="events-error">
 
             <p>{error}</p>
@@ -302,20 +308,15 @@ const Events = () => {
             </button>
 
           </div>
-
         )}
-
 
         {/* EMPTY CATEGORIES */}
 
         {!loading && !error && events.length === 0 && (
-
           <p className="events-loading">
             No event categories available.
           </p>
-
         )}
-
 
         {/* CATEGORY CARDS */}
 
@@ -330,19 +331,14 @@ const Events = () => {
                 key={event.id}
               >
 
-                {event.image ? (
-
-                  <img
-                    src={event.image}
-                    alt={event.title}
-                    loading="lazy"
-                  />
-
-                ) : (
-
-                  <div className="event-image-placeholder" />
-
-                )}
+                <img
+                  src={event.image || event.defaultImage}
+                  alt={event.title}
+                  loading="lazy"
+                  onError={(e) =>
+                    handleImageError(e, event.defaultImage)
+                  }
+                />
 
                 <div className="event-category-overlay"></div>
 
@@ -369,7 +365,6 @@ const Events = () => {
         )}
 
       </section>
-
 
       {/* =====================================
           EVENT PROCESS
@@ -410,16 +405,13 @@ const Events = () => {
                 </div>
 
                 {index !== processSteps.length - 1 && (
-
                   <div className="process-arrow">
                     <ArrowRight size={20} />
                   </div>
-
                 )}
 
               </React.Fragment>
             );
-
           })}
 
         </div>
