@@ -19,7 +19,10 @@ import {
 import { Link } from "react-router-dom";
 import "./Home.css";
 
-// Homepage Images
+// ======================================================
+// HOMEPAGE IMAGES
+// ======================================================
+
 import homePageImage from "../assets/Homepage/Home page.jpg";
 
 import weddingDecorImage from "../assets/Homepage/Wedding Decor.jpg";
@@ -29,12 +32,43 @@ import muhurthamImage from "../assets/Homepage/Muhurtham Mandapam.jpg";
 import companyEventsImage from "../assets/Homepage/Company Events.jpg";
 import grandEntrancesImage from "../assets/Homepage/Grand Entrances.jpg";
 
-// What We Do Images
+// ======================================================
+// WHAT WE DO IMAGES
+// ======================================================
+
 import whatWeDoImage1 from "../assets/Homepage/whatwedo1.jpg";
 import whatWeDoImage2 from "../assets/Homepage/whatwedo2.jpg";
 import whatWeDoImage3 from "../assets/Homepage/whatwedo3.jpg";
 
-// Event Categories
+// ======================================================
+// CONTINUOUS GALLERY
+// Automatically loads images from folder
+// ======================================================
+
+const galleryModules = import.meta.glob(
+  "../assets/Homepage/whatwedo-gallery/*.{jpg,jpeg,png,webp}",
+  {
+    eager: true,
+    import: "default",
+  }
+);
+
+const galleryImages = Object.entries(galleryModules)
+  .sort(([a], [b]) =>
+    a.localeCompare(b, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    })
+  )
+  .map(([path, image]) => ({
+    path,
+    image,
+  }));
+
+// ======================================================
+// EVENT CATEGORIES
+// ======================================================
+
 const categories = [
   { title: "Wedding", icon: Heart },
   { title: "Birthday", icon: Cake },
@@ -44,7 +78,10 @@ const categories = [
   { title: "Others", icon: CalendarDays },
 ];
 
-// Featured Events - 6 Services
+// ======================================================
+// FEATURED EVENTS
+// ======================================================
+
 const services = [
   {
     title: "Wedding Decor",
@@ -72,7 +109,10 @@ const services = [
   },
 ];
 
-// Why Choose Us
+// ======================================================
+// WHY CHOOSE US
+// ======================================================
+
 const whyChoose = [
   { title: "Creative Setups", icon: Star },
   { title: "Quality Assurance", icon: ShieldCheck },
@@ -80,16 +120,28 @@ const whyChoose = [
   { title: "Client Satisfaction", icon: Heart },
 ];
 
+// ======================================================
+// HOME COMPONENT
+// ======================================================
+
 const Home = () => {
   return (
     <main className="home-page">
 
       {/* HERO SECTION */}
+
       <section className="home-hero">
-        <div className="hero-decoration hero-decoration-top">❧</div>
-        <div className="hero-decoration hero-decoration-bottom">❧</div>
+
+        <div className="hero-decoration hero-decoration-top">
+          ❧
+        </div>
+
+        <div className="hero-decoration hero-decoration-bottom">
+          ❧
+        </div>
 
         <div className="hero-content">
+
           <span className="section-eyebrow">
             EVENT MANAGEMENT
           </span>
@@ -108,17 +160,22 @@ const Home = () => {
           </p>
 
           <div className="hero-actions">
+
             <Link to="/events" className="primary-button">
-              Explore Our Events <ArrowRight size={17} />
+              Explore Our Events
+              <ArrowRight size={17} />
             </Link>
 
             <Link to="/contact" className="secondary-button">
               Get in Touch
             </Link>
+
           </div>
+
         </div>
 
         <div className="hero-visual">
+
           <img
             src={homePageImage}
             alt="Good Luck Event Management"
@@ -130,11 +187,15 @@ const Home = () => {
             <span className="active"></span>
             <span></span>
           </div>
+
         </div>
+
       </section>
 
       {/* EVENT CATEGORIES */}
+
       <section className="category-strip">
+
         {categories.map((category) => {
           const Icon = category.icon;
 
@@ -149,9 +210,11 @@ const Home = () => {
             </Link>
           );
         })}
+
       </section>
 
       {/* WHAT WE DO */}
+
       <section className="home-what-we-do">
 
         <div className="what-we-do-images">
@@ -183,6 +246,7 @@ const Home = () => {
         </div>
 
         <div className="what-we-do-content">
+
           <span className="section-eyebrow">
             WHAT WE DO
           </span>
@@ -222,13 +286,42 @@ const Home = () => {
           </div>
 
           <Link to="/about" className="primary-button">
-            Know More About Us <ArrowRight size={17} />
+            Know More About Us
+            <ArrowRight size={17} />
           </Link>
+
         </div>
 
       </section>
 
+      {/* CONTINUOUS IMAGE GALLERY */}
+
+      {galleryImages.length > 0 && (
+        <section className="home-gallery-marquee">
+
+          <div className="home-gallery-track">
+
+            {galleryImages.map((item, index) => (
+              <div
+                className="home-gallery-item"
+                key={item.path}
+              >
+                <img
+                  src={item.image}
+                  alt={`Good Luck Event Gallery ${index + 1}`}
+                  loading={index < 6 ? "eager" : "lazy"}
+                  draggable="false"
+                />
+              </div>
+            ))}
+
+          </div>
+
+        </section>
+      )}
+
       {/* FEATURED EVENTS */}
+
       <section className="home-featured">
 
         <div className="center-section-heading">
@@ -244,12 +337,14 @@ const Home = () => {
         </p>
 
         <div className="featured-grid">
+
           {services.map((service) => (
             <Link
               to="/events"
               className="featured-card"
               key={service.title}
             >
+
               <div className="featured-image">
                 <img
                   src={service.image}
@@ -265,24 +360,30 @@ const Home = () => {
                   <ArrowRight size={17} />
                 </span>
               </div>
+
             </Link>
           ))}
+
         </div>
 
       </section>
 
       {/* WHY CHOOSE US */}
+
       <section className="home-why-choose">
 
         <div className="why-heading">
+
           <h2>Why Choose Good Luck?</h2>
 
           <p>
             We focus on the details, so you can enjoy the moment.
           </p>
+
         </div>
 
         <div className="why-features">
+
           {whyChoose.map((feature) => {
             const Icon = feature.icon;
 
@@ -297,16 +398,19 @@ const Home = () => {
               </div>
             );
           })}
+
         </div>
 
       </section>
 
-      {/* FINAL CTA */}
+      {/* FINAL CALL TO ACTION */}
+
       <section className="home-cta">
 
         <div className="cta-background-image"></div>
 
         <div className="cta-content">
+
           <div>
             <h2>Let’s Plan Your Next Event</h2>
 
@@ -316,8 +420,10 @@ const Home = () => {
           </div>
 
           <Link to="/contact" className="primary-button">
-            Contact Us Now <ArrowRight size={17} />
+            Contact Us Now
+            <ArrowRight size={17} />
           </Link>
+
         </div>
 
       </section>

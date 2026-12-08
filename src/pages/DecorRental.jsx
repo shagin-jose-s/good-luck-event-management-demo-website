@@ -1,241 +1,119 @@
 import React, { useState, useEffect } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
   X,
   ShoppingBag,
   Eye,
-  Plus,
   Check,
   Heart,
-  LayoutGrid,
-  Flower2,
-  Armchair,
-  Table2,
-  Sparkles,
-  Lightbulb,
-  Tent,
-  Utensils,
-  Speaker,
-  MoreHorizontal,
   MessageCircle,
-  CalendarDays,
   PackageCheck,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
+
+import { products, categories } from "../data/decor-rental";
+import { getDecorRentalImage } from "../data/decor-rental/decorRentalImages";
+
 import "./DecorRental.css";
 
-const products = [
-  {
-    id: 1,
-    name: "Floral Backdrop Setup",
-    category: "Backdrops",
-    price: 3500,
-    purchasePrice: 18000,
-    type: "Rental",
-    badge: "Popular",
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=85",
-    description:
-      "An elegant floral backdrop designed to create a beautiful focal point for wedding ceremonies and celebrations.",
-    dimensions: "Custom setup",
-    includes: "Backdrop frame and decorative styling",
-  },
-  {
-    id: 2,
-    name: "Outdoor String Lights",
-    category: "Lighting",
-    price: 1200,
-    purchasePrice: 7500,
-    type: "Rental",
-    image:
-      "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=85",
-    description:
-      "Warm decorative lighting that creates a magical atmosphere for outdoor celebrations.",
-    dimensions: "Custom length",
-    includes: "String lights and basic installation",
-  },
-  {
-    id: 3,
-    name: "Round Table & Chair Set",
-    category: "Seating",
-    price: 500,
-    purchasePrice: 3500,
-    type: "Rental",
-    badge: "Best Choice",
-    image:
-      "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=900&q=85",
-    description:
-      "A coordinated table and chair arrangement for elegant event seating.",
-    dimensions: "Standard event setup",
-    includes: "Table and chair arrangement",
-  },
-  {
-    id: 4,
-    name: "Mandap / Stage Setup",
-    category: "Wedding Décor",
-    price: 5000,
-    purchasePrice: 35000,
-    type: "Rental",
-    image:
-      "https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=900&q=85",
-    description:
-      "A beautifully styled stage setup for wedding ceremonies and special occasions.",
-    dimensions: "Custom stage size",
-    includes: "Stage structure and decorative styling",
-  },
-  {
-    id: 5,
-    name: "LED Letter Lights (LOVE)",
-    category: "Lighting",
-    price: 1000,
-    purchasePrice: 6000,
-    type: "Rental",
-    image:
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=85",
-    description:
-      "Decorative illuminated letters that create a memorable highlight for celebrations.",
-    dimensions: "Custom letter arrangement",
-    includes: "LED letter display",
-  },
-  {
-    id: 6,
-    name: "Round Ring Backdrop",
-    category: "Backdrops",
-    price: 1800,
-    purchasePrice: 12000,
-    type: "Rental",
-    image:
-      "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=85",
-    description:
-      "A stylish circular backdrop with decorative floral styling for photographs and events.",
-    dimensions: "Custom ring size",
-    includes: "Ring frame and basic floral styling",
-  },
-  {
-    id: 7,
-    name: "Red Carpet & Stanchion",
-    category: "Others",
-    price: 800,
-    purchasePrice: 4500,
-    type: "Rental",
-    badge: "New",
-    image:
-      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=85",
-    description:
-      "A welcoming red carpet arrangement for entrances and special event occasions.",
-    dimensions: "Custom carpet length",
-    includes: "Carpet and entrance barriers",
-  },
-  {
-    id: 8,
-    name: "Event Tent / Canopy",
-    category: "Tents & Canopy",
-    price: 4000,
-    purchasePrice: 28000,
-    type: "Rental",
-    image:
-      "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=85",
-    description:
-      "A spacious canopy arrangement suitable for outdoor functions and celebrations.",
-    dimensions: "Custom tent size",
-    includes: "Tent structure and basic setup",
-  },
-];
+// ==========================================
+// LOCAL STORAGE CART HELPER
+// ==========================================
 
-const categories = [
-  { name: "All Items", icon: LayoutGrid },
-  { name: "Backdrops", icon: Flower2 },
-  { name: "Seating", icon: Armchair },
-  { name: "Tables", icon: Table2 },
-  { name: "Décor", icon: Sparkles },
-  { name: "Lighting", icon: Lightbulb },
-  { name: "Tents & Canopy", icon: Tent },
-  { name: "Catering Setup", icon: Utensils },
-  { name: "Audio & Visual", icon: Speaker },
-  { name: "Others", icon: MoreHorizontal },
-];
+const getCartItems = () => {
+  try {
+    const cart = JSON.parse(
+      localStorage.getItem("goodluck_cart") || "[]"
+    );
+
+    return Array.isArray(cart) ? cart : [];
+  } catch {
+    return [];
+  }
+};
+
+// ==========================================
+// IMAGE HELPER
+// ==========================================
+
+const getProductImage = (filename) => {
+  return getDecorRentalImage(filename);
+};
+
+// ==========================================
+// MAIN COMPONENT
+// ==========================================
 
 const DecorRental = () => {
-  const [activeCategory, setActiveCategory] = useState("All Items");
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [activeCategory, setActiveCategory] =
+    useState("All Items");
 
-  // LOAD PRODUCTS ALREADY IN CART
-  const [cartProductIds, setCartProductIds] = useState(() => {
-    try {
-      const cart = JSON.parse(
-        localStorage.getItem("goodluck_cart") || "[]"
-      );
-
-      return Array.isArray(cart)
-        ? cart.map((item) => item.id)
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [selectedProduct, setSelectedProduct] =
+    useState(null);
 
   const [favorites, setFavorites] = useState([]);
 
-  // SYNC CART PRODUCTS
+  const [cartProductIds, setCartProductIds] = useState(() => {
+    return getCartItems().map((item) => item.id);
+  });
+
+  // ==========================================
+  // CART SYNCHRONIZATION
+  // ==========================================
+
   useEffect(() => {
     const syncCartProducts = () => {
-      try {
-        const cart = JSON.parse(
-          localStorage.getItem("goodluck_cart") || "[]"
-        );
+      const cart = getCartItems();
 
-        setCartProductIds(
-          Array.isArray(cart)
-            ? cart.map((item) => item.id)
-            : []
-        );
-      } catch {
-        setCartProductIds([]);
-      }
+      setCartProductIds(
+        cart.map((item) => item.id)
+      );
     };
 
-    window.addEventListener("cartUpdated", syncCartProducts);
-    window.addEventListener("storage", syncCartProducts);
+    window.addEventListener(
+      "cartUpdated",
+      syncCartProducts
+    );
+
+    window.addEventListener(
+      "storage",
+      syncCartProducts
+    );
 
     return () => {
-      window.removeEventListener("cartUpdated", syncCartProducts);
-      window.removeEventListener("storage", syncCartProducts);
+      window.removeEventListener(
+        "cartUpdated",
+        syncCartProducts
+      );
+
+      window.removeEventListener(
+        "storage",
+        syncCartProducts
+      );
     };
   }, []);
 
+  // ==========================================
   // FILTER PRODUCTS
+  // ==========================================
+
   const filteredProducts =
     activeCategory === "All Items"
       ? products
-      : products.filter((product) => {
-          if (activeCategory === "Décor") {
-            return [
-              "Wedding Décor",
-              "Birthday Décor",
-              "Floral Décor",
-            ].includes(product.category);
-          }
+      : products.filter(
+          (product) =>
+            product.category === activeCategory
+        );
 
-          return product.category === activeCategory;
-        });
-
+  // ==========================================
   // ADD TO CART
+  // ==========================================
+
   const addToCart = (product) => {
-    let existingCart = [];
-
-    try {
-      existingCart = JSON.parse(
-        localStorage.getItem("goodluck_cart") || "[]"
-      );
-
-      if (!Array.isArray(existingCart)) {
-        existingCart = [];
-      }
-    } catch {
-      existingCart = [];
-    }
+    const existingCart = getCartItems();
 
     const existingItem = existingCart.find(
       (item) => item.id === product.id
@@ -248,7 +126,8 @@ const DecorRental = () => {
         item.id === product.id
           ? {
               ...item,
-              quantity: (Number(item.quantity) || 1) + 1,
+              quantity:
+                (Number(item.quantity) || 1) + 1,
             }
           : item
       );
@@ -272,10 +151,15 @@ const DecorRental = () => {
       updatedCart.map((item) => item.id)
     );
 
-    window.dispatchEvent(new Event("cartUpdated"));
+    window.dispatchEvent(
+      new Event("cartUpdated")
+    );
   };
 
+  // ==========================================
   // FAVORITES
+  // ==========================================
+
   const toggleFavorite = (id) => {
     setFavorites((previous) =>
       previous.includes(id)
@@ -284,13 +168,44 @@ const DecorRental = () => {
     );
   };
 
+  // ==========================================
+  // CATEGORY CHANGE
+  // ==========================================
+
+  const handleCategoryChange = (categoryName) => {
+    setActiveCategory(categoryName);
+
+    document
+      .getElementById("decor-products")
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+  };
+
+  // ==========================================
+  // CLOSE PRODUCT PREVIEW
+  // ==========================================
+
+  const closePreview = () => {
+    setSelectedProduct(null);
+  };
+
+  // ==========================================
+  // RENDER
+  // ==========================================
+
   return (
     <main className="decor-page">
 
-      {/* HERO SECTION */}
+      {/* =====================================
+          HERO SECTION
+      ===================================== */}
 
       <section className="decor-hero">
+
         <div className="decor-hero-content">
+
           <span className="section-eyebrow">
             DÉCOR & RENTAL
           </span>
@@ -302,11 +217,13 @@ const DecorRental = () => {
           </h1>
 
           <p>
-            Premium décor setups and event materials available
-            for rent or purchase to make your event truly special.
+            Premium décor materials and event essentials
+            available for rent to make your celebrations
+            truly special.
           </p>
 
           <div className="decor-hero-actions">
+
             <a
               href="#decor-categories"
               className="decor-primary-button"
@@ -321,30 +238,43 @@ const DecorRental = () => {
             >
               Enquiry Now
             </Link>
+
           </div>
+
         </div>
 
         <div className="decor-hero-image">
+
           <img
             src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1600&q=90"
             alt="Elegant wedding event decoration"
           />
+
         </div>
+
       </section>
 
-      {/* CATEGORY SECTION */}
+      {/* =====================================
+          CATEGORY SECTION
+      ===================================== */}
 
       <section
         className="decor-category-section"
         id="decor-categories"
       >
+
         <div className="decor-section-heading">
+
           <span className="heading-line"></span>
+
           <h2>Browse by Category</h2>
+
           <span className="heading-line"></span>
+
         </div>
 
         <div className="decor-category-list">
+
           {categories.map((category) => {
             const Icon = category.icon;
 
@@ -352,66 +282,128 @@ const DecorRental = () => {
               <button
                 key={category.name}
                 className={`decor-category-item ${
-                  activeCategory === category.name ? "active" : ""
+                  activeCategory === category.name
+                    ? "active"
+                    : ""
                 }`}
                 onClick={() =>
-                  setActiveCategory(category.name)
+                  handleCategoryChange(category.name)
                 }
               >
-                <Icon size={25} strokeWidth={1.7} />
+
+                <Icon
+                  size={25}
+                  strokeWidth={1.7}
+                />
+
                 <span>{category.name}</span>
+
               </button>
             );
           })}
+
         </div>
+
       </section>
 
-      {/* PRODUCT COLLECTION */}
+      {/* =====================================
+          PRODUCT COLLECTION
+      ===================================== */}
 
       <section
         className="decor-collection"
         id="decor-products"
       >
+
         <div className="decor-collection-heading">
+
           <div className="decor-section-heading">
+
             <span className="heading-line"></span>
-            <h2>Our Décor & Rental Collection</h2>
+
+            <h2>
+              Our Décor & Rental Collection
+            </h2>
+
             <span className="heading-line"></span>
+
           </div>
 
           <p>
-            Explore our range of décor items and rental materials
-            for every occasion.
+            Explore our collection of premium event
+            materials for every occasion.
           </p>
+
         </div>
+
+        {/* COLLECTION TOOLBAR */}
 
         <div className="decor-collection-toolbar">
+
           <span>
-            Showing <strong>{filteredProducts.length}</strong> items
+            Showing{" "}
+            <strong>
+              {filteredProducts.length}
+            </strong>{" "}
+            items
           </span>
 
-          <Link to="/cart" className="decor-cart-link">
+          <Link
+            to="/cart"
+            className="decor-cart-link"
+          >
+
             <ShoppingBag size={18} />
+
             View Cart
+
             <ArrowUpRight size={16} />
+
           </Link>
+
         </div>
 
+        {/* PRODUCT GRID */}
+
         <div className="decor-product-grid">
+
           {filteredProducts.map((product) => {
-            const isAdded = cartProductIds.includes(product.id);
+
+            const isAdded =
+              cartProductIds.includes(product.id);
+
+            const isFavorite =
+              favorites.includes(product.id);
+
+            const productImage =
+              getProductImage(product.image);
 
             return (
               <article
                 className="decor-product-card"
                 key={product.id}
               >
+
+                {/* PRODUCT IMAGE */}
+
                 <div className="decor-product-image">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    loading="lazy"
-                  />
+
+                  {productImage ? (
+                    <img
+                      src={productImage}
+                      alt={product.name}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.style.display =
+                          "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="product-image-placeholder">
+                      <PackageCheck size={35} />
+                      <span>Image unavailable</span>
+                    </div>
+                  )}
 
                   {product.badge && (
                     <span className="product-badge">
@@ -423,75 +415,104 @@ const DecorRental = () => {
                     {product.type}
                   </span>
 
+                  {/* FAVORITE BUTTON */}
+
                   <button
                     className={`product-favorite ${
-                      favorites.includes(product.id) ? "liked" : ""
+                      isFavorite ? "liked" : ""
                     }`}
-                    onClick={() => toggleFavorite(product.id)}
-                    aria-label="Add to wishlist"
+                    onClick={() =>
+                      toggleFavorite(product.id)
+                    }
+                    aria-label={
+                      isFavorite
+                        ? "Remove from wishlist"
+                        : "Add to wishlist"
+                    }
                   >
+
                     <Heart
                       size={19}
                       fill={
-                        favorites.includes(product.id)
+                        isFavorite
                           ? "currentColor"
                           : "none"
                       }
                     />
+
                   </button>
+
+                  {/* IMAGE PREVIEW */}
 
                   <button
                     className="product-preview-icon"
-                    onClick={() => setSelectedProduct(product)}
+                    onClick={() =>
+                      setSelectedProduct(product)
+                    }
                     aria-label={`Preview ${product.name}`}
                   >
+
                     <Eye size={19} />
+
                   </button>
+
                 </div>
 
+                {/* PRODUCT INFORMATION */}
+
                 <div className="decor-product-info">
+
                   <span className="product-category">
                     {product.category}
                   </span>
 
                   <h3>{product.name}</h3>
 
+                  {/* RENTAL PRICE */}
+
                   <div className="product-price">
+
                     <div>
+
                       <strong>
-                        ₹{product.price.toLocaleString("en-IN")}
+                        ₹
+                        {Number(product.price || 0).toLocaleString(
+                          "en-IN"
+                        )}
                       </strong>
 
-                      <small>
-                        / {product.type === "Rental" ? "day" : "item"}
-                      </small>
+                      <small>/ day</small>
+
                     </div>
 
-                    {product.purchasePrice && (
-                      <div className="purchase-price">
-                        <span>Buy</span>
-                        <strong>
-                          ₹{product.purchasePrice.toLocaleString("en-IN")}
-                        </strong>
-                      </div>
-                    )}
                   </div>
 
+                  {/* PRODUCT BUTTONS */}
+
                   <div className="product-buttons">
+
                     <button
                       className="preview-button"
-                      onClick={() => setSelectedProduct(product)}
+                      onClick={() =>
+                        setSelectedProduct(product)
+                      }
                     >
+
                       <Eye size={15} />
+
                       Preview
+
                     </button>
 
                     <button
                       className={`add-cart-button ${
                         isAdded ? "product-added" : ""
                       }`}
-                      onClick={() => addToCart(product)}
+                      onClick={() =>
+                        addToCart(product)
+                      }
                     >
+
                       {isAdded ? (
                         <>
                           <Check size={16} />
@@ -503,98 +524,159 @@ const DecorRental = () => {
                           Add to Cart
                         </>
                       )}
+
                     </button>
+
                   </div>
+
                 </div>
+
               </article>
             );
           })}
+
         </div>
 
+        {/* EMPTY CATEGORY */}
+
         {filteredProducts.length === 0 && (
+
           <div className="no-products">
+
             <ShoppingBag size={35} />
+
             <h3>Coming Soon</h3>
+
             <p>
-              Products for this category will be available soon.
+              Products for this category will be
+              available soon.
             </p>
+
             <button
-              onClick={() => setActiveCategory("All Items")}
+              onClick={() =>
+                setActiveCategory("All Items")
+              }
             >
               View All Items
             </button>
+
           </div>
+
         )}
+
       </section>
 
-      {/* HOW IT WORKS */}
+      {/* =====================================
+          HOW IT WORKS
+      ===================================== */}
 
       <section className="decor-how-section">
+
         <div className="decor-section-heading">
+
           <span className="heading-line"></span>
+
           <h2>How Our Rental Works</h2>
+
           <span className="heading-line"></span>
+
         </div>
 
         <p className="decor-how-subtitle">
-          A simple way to find and book the perfect event essentials.
+          A simple way to find and book the perfect
+          event essentials.
         </p>
 
         <div className="decor-how-grid">
-          <div className="decor-how-card">
-            <div className="decor-how-icon">
-              <LayoutGrid size={27} />
-            </div>
-            <span>01</span>
-            <h3>Browse & Select</h3>
-            <p>
-              Explore our collection and choose the items
-              that suit your event.
-            </p>
-          </div>
+
+          {/* STEP 1 */}
 
           <div className="decor-how-card">
+
             <div className="decor-how-icon">
               <ShoppingBag size={27} />
             </div>
-            <span>02</span>
-            <h3>Add to Cart</h3>
+
+            <span>01</span>
+
+            <h3>Browse & Select</h3>
+
             <p>
-              Add your preferred décor items and review
-              your selections.
+              Explore our collection and choose
+              the items that suit your event.
             </p>
+
           </div>
 
+          {/* STEP 2 */}
+
           <div className="decor-how-card">
+
+            <div className="decor-how-icon">
+              <ShoppingBag size={27} />
+            </div>
+
+            <span>02</span>
+
+            <h3>Add to Cart</h3>
+
+            <p>
+              Add your preferred décor materials
+              and review your selections.
+            </p>
+
+          </div>
+
+          {/* STEP 3 */}
+
+          <div className="decor-how-card">
+
             <div className="decor-how-icon">
               <MessageCircle size={27} />
             </div>
+
             <span>03</span>
+
             <h3>Send Enquiry</h3>
+
             <p>
-              Share your selected items through WhatsApp
-              to discuss your booking.
+              Share your selected items through
+              WhatsApp to discuss your booking.
             </p>
+
           </div>
 
+          {/* STEP 4 */}
+
           <div className="decor-how-card">
+
             <div className="decor-how-icon">
               <PackageCheck size={27} />
             </div>
+
             <span>04</span>
+
             <h3>Confirm & Celebrate</h3>
+
             <p>
-              Finalise the arrangements and get ready
-              for your special occasion.
+              Finalise the arrangements and get
+              ready for your special occasion.
             </p>
+
           </div>
+
         </div>
+
       </section>
 
-      {/* BOTTOM CTA */}
+      {/* =====================================
+          BOTTOM CTA
+      ===================================== */}
 
       <section className="decor-bottom-cta">
+
         <div className="decor-cta-content">
+
           <span className="section-eyebrow">
             MAKE IT MEMORABLE
           </span>
@@ -606,54 +688,86 @@ const DecorRental = () => {
           </h2>
 
           <p>
-            Find the perfect décor pieces and bring your
-            celebration vision to life.
+            Find the perfect décor pieces and bring
+            your celebration vision to life.
           </p>
 
           <Link
             to="/contact"
             className="decor-primary-button"
           >
+
             Plan Your Event
+
             <ArrowUpRight size={18} />
+
           </Link>
+
         </div>
 
         <div className="decor-cta-image">
+
           <img
             src="https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=1000&q=85"
             alt="Beautifully decorated event table"
           />
+
         </div>
+
       </section>
 
-      {/* PRODUCT PREVIEW MODAL */}
+      {/* =====================================
+          PRODUCT PREVIEW MODAL
+      ===================================== */}
 
       {selectedProduct && (
+
         <div
           className="product-modal-backdrop"
-          onClick={() => setSelectedProduct(null)}
+          onClick={closePreview}
         >
+
           <div
             className="product-modal"
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) =>
+              event.stopPropagation()
+            }
           >
+
+            {/* CLOSE BUTTON */}
+
             <button
               className="modal-close"
-              onClick={() => setSelectedProduct(null)}
+              onClick={closePreview}
               aria-label="Close preview"
             >
+
               <X size={21} />
+
             </button>
 
+            {/* MODAL IMAGE */}
+
             <div className="modal-image">
-              <img
-                src={selectedProduct.image}
-                alt={selectedProduct.name}
-              />
+
+              {getProductImage(selectedProduct.image) ? (
+                <img
+                  src={getProductImage(selectedProduct.image)}
+                  alt={selectedProduct.name}
+                />
+              ) : (
+                <div className="product-image-placeholder">
+                  <PackageCheck size={35} />
+                  <span>Image unavailable</span>
+                </div>
+              )}
+
             </div>
 
+            {/* MODAL CONTENT */}
+
             <div className="modal-content">
+
               <span className="section-eyebrow">
                 {selectedProduct.category}
               </span>
@@ -665,38 +779,78 @@ const DecorRental = () => {
               </p>
 
               <div className="modal-detail">
+
                 <span>Type</span>
-                <strong>{selectedProduct.type}</strong>
+
+                <strong>
+                  {selectedProduct.type}
+                </strong>
+
               </div>
 
               <div className="modal-detail">
+
+                <span>Category</span>
+
+                <strong>
+                  {selectedProduct.category}
+                </strong>
+
+              </div>
+
+              <div className="modal-detail">
+
                 <span>Dimensions</span>
-                <strong>{selectedProduct.dimensions}</strong>
+
+                <strong>
+                  {selectedProduct.dimensions}
+                </strong>
+
               </div>
 
               <div className="modal-detail">
+
                 <span>Includes</span>
-                <strong>{selectedProduct.includes}</strong>
+
+                <strong>
+                  {selectedProduct.includes}
+                </strong>
+
               </div>
+
+              {/* MODAL PRICE */}
 
               <div className="modal-price">
+
                 <strong>
-                  ₹{selectedProduct.price.toLocaleString("en-IN")}
+                  ₹
+                  {Number(selectedProduct.price || 0).toLocaleString(
+                    "en-IN"
+                  )}
                 </strong>
-                <span>
-                  / {selectedProduct.type === "Rental" ? "day" : "item"}
-                </span>
+
+                <span>/ day</span>
+
               </div>
+
+              {/* ADD TO CART */}
 
               <button
                 className={`decor-primary-button modal-add-button ${
-                  cartProductIds.includes(selectedProduct.id)
+                  cartProductIds.includes(
+                    selectedProduct.id
+                  )
                     ? "product-added"
                     : ""
                 }`}
-                onClick={() => addToCart(selectedProduct)}
+                onClick={() =>
+                  addToCart(selectedProduct)
+                }
               >
-                {cartProductIds.includes(selectedProduct.id) ? (
+
+                {cartProductIds.includes(
+                  selectedProduct.id
+                ) ? (
                   <>
                     <Check size={17} />
                     Added to Cart
@@ -707,11 +861,17 @@ const DecorRental = () => {
                     <ShoppingBag size={17} />
                   </>
                 )}
+
               </button>
+
             </div>
+
           </div>
+
         </div>
+
       )}
+
     </main>
   );
 };

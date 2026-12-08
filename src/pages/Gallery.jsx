@@ -15,11 +15,12 @@ const imageModules = import.meta.glob(
 // Category configuration
 const categories = [
   { id: "all", label: "All" },
-  { id: "weddings", label: "Weddings" },
-  { id: "birthdays", label: "Birthdays" },
-  { id: "celebrations", label: "Celebrations" },
-  { id: "corporate", label: "Corporate" },
-  { id: "decor", label: "Décor" },
+  { id: "wedding-decor", label: "Wedding Decor" },
+  { id: "birthday-parties", label: "Birthday Parties" },
+  { id: "baby-showers", label: "Baby Showers" },
+  { id: "muhurtham-mandapam", label: "Muhurtham Mandapam" },
+  { id: "company-events", label: "Company Events" },
+  { id: "grand-entrances", label: "Grand Entrances" },
 ];
 
 // Convert filename into readable title
@@ -28,6 +29,11 @@ const formatTitle = (filename) => {
     .replace(/\.[^/.]+$/, "")
     .replace(/[-_]/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+};
+
+// Get readable category label
+const getCategoryLabel = (categoryId) => {
+  return categories.find((category) => category.id === categoryId)?.label || categoryId;
 };
 
 // Automatically create gallery data
@@ -77,7 +83,6 @@ const Gallery = () => {
     );
 
     const nextIndex = (currentIndex + 1) % filteredImages.length;
-
     setSelectedImage(filteredImages[nextIndex]);
   };
 
@@ -120,7 +125,10 @@ const Gallery = () => {
               className={
                 activeCategory === category.id ? "active" : ""
               }
-              onClick={() => setActiveCategory(category.id)}
+              onClick={() => {
+                setActiveCategory(category.id);
+                setSelectedImage(null);
+              }}
             >
               {category.label}
             </button>
@@ -130,7 +138,6 @@ const Gallery = () => {
 
       {/* GALLERY IMAGES */}
       <section className="gallery-content">
-
         {filteredImages.length > 0 ? (
           <div className="gallery-masonry">
             {filteredImages.map((item) => (
@@ -147,10 +154,7 @@ const Gallery = () => {
 
                 <div className="gallery-item-overlay">
                   <div>
-                    <span>
-                      {item.category}
-                    </span>
-
+                    <span>{getCategoryLabel(item.category)}</span>
                     <h3>{item.title}</h3>
                   </div>
 
@@ -170,7 +174,6 @@ const Gallery = () => {
             </p>
           </div>
         )}
-
       </section>
 
       {/* LIGHTBOX */}
@@ -208,7 +211,9 @@ const Gallery = () => {
             />
 
             <div className="lightbox-caption">
-              <span>{selectedImage.category}</span>
+              <span>
+                {getCategoryLabel(selectedImage.category)}
+              </span>
               <h3>{selectedImage.title}</h3>
             </div>
           </div>
@@ -225,7 +230,6 @@ const Gallery = () => {
           </button>
         </div>
       )}
-
     </main>
   );
 };
