@@ -1,18 +1,15 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import {
+  getGalleryImages,
+  getGalleryImageUrl,
+} from "../services/galleryApi";
 import "./Gallery.css";
 
-// Automatically import all images inside gallery subfolders
-const imageModules = import.meta.glob(
-  "../assets/gallery/**/*.{jpg,jpeg,png,webp,avif}",
-  {
-    eager: true,
-    query: "?url",
-    import: "default",
-  }
-);
+// ==========================================
+// CATEGORY CONFIGURATION
+// ==========================================
 
-// Category configuration
 const categories = [
   { id: "all", label: "All" },
   { id: "wedding-decor", label: "Wedding Decor" },
@@ -23,41 +20,99 @@ const categories = [
   { id: "grand-entrances", label: "Grand Entrances" },
 ];
 
-// Convert filename into readable title
+// ==========================================
+// FORMAT IMAGE TITLE
+// ==========================================
+
 const formatTitle = (filename) => {
+  if (!filename) return "Event Gallery";
+
   return filename
     .replace(/\.[^/.]+$/, "")
     .replace(/[-_]/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
-// Get readable category label
+// ==========================================
+// GET CATEGORY LABEL
+// ==========================================
+
 const getCategoryLabel = (categoryId) => {
-  return categories.find((category) => category.id === categoryId)?.label || categoryId;
+  return (
+    categories.find((category) => category.id === categoryId)?.label ||
+    categoryId
+  );
 };
 
-// Automatically create gallery data
-const galleryImages = Object.entries(imageModules)
-  .map(([path, imageUrl], index) => {
-    const parts = path.split("/");
-    const category = parts[parts.length - 2];
-    const filename = parts[parts.length - 1];
-
-    return {
-      id: index + 1,
-      image: imageUrl,
-      category,
-      title: formatTitle(filename),
-    };
-  })
-  .filter((image) =>
-    categories.some((category) => category.id === image.category)
-  )
-  .sort((a, b) => a.title.localeCompare(b.title));
+// ==========================================
+// GALLERY COMPONENT
+// ==========================================
 
 const Gallery = () => {
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedImage, setSelectedImage] = useState(null);
+
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // ========================================
+  // FETCH GALLERY IMAGES FROM BACKEND
+  // ========================================
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchGalleryImages = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const images = await getGalleryImages();
+
+        if (!isMounted) return;
+
+        const formattedImages = images
+          .map((item) => ({
+            id: item.id,
+            image: getGalleryImageUrl(item.image_url),
+            category: item.category_slug,
+            title: formatTitle(item.original_name),
+          }))
+          .filter(
+            (item) =>
+              item.image &&
+              categories.some(
+                (category) => category.id === item.category
+              )
+          );
+
+        setGalleryImages(formattedImages);
+      } catch (err) {
+        console.error("Gallery loading error:", err);
+
+        if (isMounted) {
+          setError(
+            "Unable to load gallery images. Please try again later."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchGalleryImages();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // ========================================
+  // FILTER GALLERY IMAGES
+  // ========================================
 
   const filteredImages = useMemo(() => {
     if (activeCategory === "all") {
@@ -67,7 +122,11 @@ const Gallery = () => {
     return galleryImages.filter(
       (image) => image.category === activeCategory
     );
-  }, [activeCategory]);
+  }, [activeCategory, galleryImages]);
+
+  // ========================================
+  // LIGHTBOX FUNCTIONS
+  // ========================================
 
   const openLightbox = (image) => {
     setSelectedImage(image);
@@ -78,18 +137,27 @@ const Gallery = () => {
   };
 
   const showNext = () => {
+    if (!selectedImage || filteredImages.length <= 1) return;
+
     const currentIndex = filteredImages.findIndex(
       (image) => image.id === selectedImage.id
     );
 
+    if (currentIndex === -1) return;
+
     const nextIndex = (currentIndex + 1) % filteredImages.length;
+
     setSelectedImage(filteredImages[nextIndex]);
   };
 
   const showPrevious = () => {
+    if (!selectedImage || filteredImages.length <= 1) return;
+
     const currentIndex = filteredImages.findIndex(
       (image) => image.id === selectedImage.id
     );
+
+    if (currentIndex === -1) return;
 
     const previousIndex =
       (currentIndex - 1 + filteredImages.length) %
@@ -98,10 +166,15 @@ const Gallery = () => {
     setSelectedImage(filteredImages[previousIndex]);
   };
 
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
     <main className="gallery-page">
 
       {/* GALLERY HEADER */}
+
       <section className="gallery-header">
         <span className="gallery-eyebrow">
           <span></span>
@@ -117,11 +190,13 @@ const Gallery = () => {
       </section>
 
       {/* CATEGORY FILTER */}
+
       <section className="gallery-filter-section">
         <div className="gallery-filters">
           {categories.map((category) => (
             <button
               key={category.id}
+              type="button"
               className={
                 activeCategory === category.id ? "active" : ""
               }
@@ -136,9 +211,39 @@ const Gallery = () => {
         </div>
       </section>
 
-      {/* GALLERY IMAGES */}
+      {/* GALLERY CONTENT */}
+
       <section className="gallery-content">
-        {filteredImages.length > 0 ? (
+
+        {/* LOADING */}
+
+        {loading && (
+          <div className="gallery-empty">
+            <h3>Loading Gallery...</h3>
+            <p>Please wait while we load our event images.</p>
+          </div>
+        )}
+
+        {/* ERROR */}
+
+        {!loading && error && (
+          <div className="gallery-empty">
+            <h3>Gallery Unavailable</h3>
+            <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="gallery-cta-button"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* GALLERY IMAGES */}
+
+        {!loading && !error && filteredImages.length > 0 && (
           <div className="gallery-masonry">
             {filteredImages.map((item) => (
               <article
@@ -148,41 +253,59 @@ const Gallery = () => {
               >
                 <img
                   src={item.image}
-                  alt={item.title}
+                  alt={`${item.title} - ${getCategoryLabel(item.category)}`}
                   loading="lazy"
                 />
 
                 <div className="gallery-item-overlay">
                   <div>
-                    <span>{getCategoryLabel(item.category)}</span>
+                    <span>
+                      {getCategoryLabel(item.category)}
+                    </span>
+
                     <h3>{item.title}</h3>
                   </div>
 
-                  <button aria-label="View image">
+                  <button
+                    type="button"
+                    aria-label="View image"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openLightbox(item);
+                    }}
+                  >
                     <Maximize2 size={19} />
                   </button>
                 </div>
               </article>
             ))}
           </div>
-        ) : (
+        )}
+
+        {/* EMPTY GALLERY */}
+
+        {!loading && !error && filteredImages.length === 0 && (
           <div className="gallery-empty">
             <h3>No images available</h3>
+
             <p>
-              Add images to the selected category folder
-              to display them here.
+              There are currently no images in this category.
+              Please check back later.
             </p>
           </div>
         )}
+
       </section>
 
       {/* LIGHTBOX */}
+
       {selectedImage && (
         <div
           className="gallery-lightbox"
           onClick={closeLightbox}
         >
           <button
+            type="button"
             className="lightbox-close"
             onClick={closeLightbox}
             aria-label="Close image"
@@ -191,12 +314,14 @@ const Gallery = () => {
           </button>
 
           <button
+            type="button"
             className="lightbox-navigation lightbox-prev"
             onClick={(event) => {
               event.stopPropagation();
               showPrevious();
             }}
             aria-label="Previous image"
+            disabled={filteredImages.length <= 1}
           >
             <ChevronLeft size={30} />
           </button>
@@ -214,22 +339,26 @@ const Gallery = () => {
               <span>
                 {getCategoryLabel(selectedImage.category)}
               </span>
+
               <h3>{selectedImage.title}</h3>
             </div>
           </div>
 
           <button
+            type="button"
             className="lightbox-navigation lightbox-next"
             onClick={(event) => {
               event.stopPropagation();
               showNext();
             }}
             aria-label="Next image"
+            disabled={filteredImages.length <= 1}
           >
             <ChevronRight size={30} />
           </button>
         </div>
       )}
+
     </main>
   );
 };
