@@ -1,14 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   MapPin,
   Phone,
   Mail,
-  Clock,
   CalendarDays,
   ArrowRight,
   MessageCircle,
-  Sparkles,
   Headphones,
   ShieldCheck,
   Star,
@@ -17,25 +15,31 @@ import {
   Wallet,
   List,
   Send,
+  Clock,
 } from "lucide-react";
+import { getContactSettings } from "../services/contactApi";
 import "./Contact.css";
 
-// Replace with the actual business WhatsApp number.
-// Format: 919876543210
-const WHATSAPP_NUMBER = "91 6369817256";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-// Replace with actual business details
-const BUSINESS = {
-  phone: "+91 6369817256",
-  email: "goodluckdecorator@gmail.com",
-  instagram: "@goodluck_events",
-  instagramUrl: "https://instagram.com/",
-  address: "18, School St, Janakiraman Colony, Koyambedu, Chennai, Tamil Nadu 600107",
-  mapQuery: "18, School St, Janakiraman Colony, Koyambedu, Chennai, Tamil Nadu 600107",
+const EMPTY_SETTINGS = {
+  phone: "",
+  whatsapp: "",
+  email: "",
+  instagram: "",
+  instagram_url: "",
+  address: "",
+  map_query: "",
+  weekday_hours: "",
+  sunday_hours: "",
 };
 
 const Contact = () => {
   const location = useLocation();
+
+  const [settings, setSettings] = useState(EMPTY_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -48,6 +52,79 @@ const Contact = () => {
     budget: "",
     requirements: "",
   });
+
+  const [submitting, setSubmitting] = useState(false);
+
+  // =========================================
+  // FETCH CONTACT SETTINGS
+  // =========================================
+
+    useEffect(() => {
+      let isMounted = true;
+
+      const fetchSettings = async () => {
+        try {
+          setLoading(true);
+          setSettingsError("");
+
+          const data = await getContactSettings();
+
+          if (!isMounted) return;
+
+          setSettings({
+            phone: data.phone || "",
+            whatsapp: data.whatsapp || "",
+            email: data.email || "",
+            instagram: data.instagram || "",
+            instagram_url: data.instagram_url || data.instagramUrl || "",
+            address: data.address || "",
+            map_query: data.map_query || data.mapQuery || "",
+            weekday_hours: data.weekday_hours || data.weekdayHours || "",
+            sunday_hours: data.sunday_hours || data.sundayHours || "",
+          });
+        } catch (error) {
+          if (isMounted) {
+            setSettingsError(error.message);
+          }
+        } finally {
+          if (isMounted) {
+            setLoading(false);
+          }
+        }
+      };
+
+      fetchSettings();
+
+      return () => {
+        isMounted = false;
+      };
+    }, []);
+
+  // =========================================
+  // DERIVED CONTACT VALUES
+  // =========================================
+
+  const whatsappNumber = settings.whatsapp.replace(/\D/g, "");
+
+  const instagramUsername = settings.instagram.replace(/^@/, "");
+
+  const instagramURL =
+    settings.instagram_url ||
+    (instagramUsername
+      ? `https://instagram.com/${encodeURIComponent(instagramUsername)}`
+      : "");
+
+  const mapLocation = settings.map_query || settings.address;
+
+  const mapURL = mapLocation
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(
+        mapLocation
+      )}&output=embed`
+    : "";
+
+  // =========================================
+  // FORM DATA
+  // =========================================
 
   const eventTypes = [
     "Wedding",
@@ -69,16 +146,39 @@ const Contact = () => {
     }));
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  // =========================================
+  // WHATSAPP
+  // =========================================
 
-    if (WHATSAPP_NUMBER.includes("X")) {
-      alert("Please configure the business WhatsApp number in Contact.jsx.");
+  const openWhatsApp = () => {
+    if (!whatsappNumber) {
+      alert("WhatsApp contact details are currently unavailable.");
       return;
     }
 
+    window.open(
+      `https://wa.me/${whatsappNumber}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  // =========================================
+  // SUBMIT ENQUIRY
+  // =========================================
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    if (!whatsappNumber) {
+      alert("Business WhatsApp number is not configured yet.");
+      return;
+    }
+
+    setSubmitting(true);
+
     const message = `
-Hello Good Luck Event Management!
+Hello!
 
 I would like to enquire about an event.
 
@@ -103,34 +203,29 @@ ${formData.requirements || "Not specified"}
 Please contact me with further details.
     `;
 
-    const whatsappURL = `https://wa.me/${6369817256}?text=${encodeURIComponent(
+    const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
       message
     )}`;
 
-    window.open(whatsappURL, "_blank", "noopener,noreferrer");
-  };
-
-  const openWhatsApp = () => {
-    if (WHATSAPP_NUMBER.includes("X")) {
-      alert("Please configure the business WhatsApp number.");
-      return;
-    }
-
     window.open(
-      `https://wa.me/${6369817256}`,
+      whatsappURL,
       "_blank",
       "noopener,noreferrer"
     );
+
+    setSubmitting(false);
   };
 
   const today = new Date().toLocaleDateString("en-CA");
 
+  // =========================================
+  // LOADING / ERROR
+  // =========================================
+
   return (
     <main className="contact-page">
 
-      {/* =====================================
-          HERO
-      ===================================== */}
+      {/* HERO */}
 
       <section className="contact-hero">
 
@@ -169,10 +264,22 @@ Please contact me with further details.
 
       </section>
 
+      {/* SETTINGS STATUS */}
 
-      {/* =====================================
-          MAIN CONTACT CONTENT
-      ===================================== */}
+      {loading && (
+        <div className="contact-card" role="status">
+          Loading contact information...
+        </div>
+      )}
+
+      {!loading && settingsError && (
+        <div className="contact-card" role="alert">
+          Unable to load business contact information.
+          <p>{settingsError}</p>
+        </div>
+      )}
+
+      {/* MAIN CONTACT CONTENT */}
 
       <section className="contact-main">
 
@@ -198,7 +305,6 @@ Please contact me with further details.
               </div>
 
             </div>
-
 
             <form onSubmit={handleSubmit}>
 
@@ -235,7 +341,6 @@ Please contact me with further details.
 
                   </div>
 
-
                   <div className="contact-field">
 
                     <label htmlFor="phone">
@@ -258,7 +363,6 @@ Please contact me with further details.
                     </div>
 
                   </div>
-
 
                   <div className="contact-field contact-full-width">
 
@@ -284,7 +388,6 @@ Please contact me with further details.
                 </div>
 
               </div>
-
 
               {/* SECTION 02 */}
 
@@ -320,12 +423,11 @@ Please contact me with further details.
                             {type}
                           </option>
                         ))}
-
                       </select>
+
                     </div>
 
                   </div>
-
 
                   <div className="contact-field">
 
@@ -349,7 +451,6 @@ Please contact me with further details.
 
                   </div>
 
-
                   <div className="contact-field contact-full-width">
 
                     <label htmlFor="venue">
@@ -371,7 +472,6 @@ Please contact me with further details.
                     </div>
 
                   </div>
-
 
                   <div className="contact-field">
 
@@ -395,7 +495,6 @@ Please contact me with further details.
                     </div>
 
                   </div>
-
 
                   <div className="contact-field">
 
@@ -430,6 +529,7 @@ Please contact me with further details.
                           Discuss later
                         </option>
                       </select>
+
                     </div>
 
                   </div>
@@ -437,7 +537,6 @@ Please contact me with further details.
                 </div>
 
               </div>
-
 
               {/* SECTION 03 */}
 
@@ -467,12 +566,12 @@ Please contact me with further details.
 
               </div>
 
-
               {/* SUBMIT */}
 
               <button
                 type="submit"
                 className="contact-submit-button"
+                disabled={loading || !whatsappNumber || submitting}
               >
                 <Send size={19} />
                 Send Enquiry via WhatsApp
@@ -488,25 +587,23 @@ Please contact me with further details.
 
           </div>
 
-
           {/* GOOGLE MAP */}
 
-          <div className="contact-card contact-map-card">
+          {mapURL && (
+            <div className="contact-card contact-map-card">
 
-            <iframe
-              title="Good Luck Event Management Location"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                BUSINESS.mapQuery
-              )}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+              <iframe
+                title="Business Location"
+                src={mapURL}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
 
-          </div>
+            </div>
+          )}
 
         </div>
-
 
         {/* RIGHT COLUMN */}
 
@@ -514,138 +611,173 @@ Please contact me with further details.
 
           {/* GET IN TOUCH */}
 
-          <div className="contact-card contact-info-card">
+          {(settings.phone ||
+            settings.whatsapp ||
+            settings.email ||
+            settings.instagram ||
+            settings.address) && (
 
-            <h2>Get in Touch</h2>
+            <div className="contact-card contact-info-card">
 
+              <h2>Get in Touch</h2>
 
-            <div className="contact-info-item">
+              {settings.phone && (
+                <div className="contact-info-item">
 
-              <div className="contact-info-icon">
-                <Phone size={22} />
-              </div>
+                  <div className="contact-info-icon">
+                    <Phone size={22} />
+                  </div>
 
-              <div>
-                <h3>Call Us</h3>
-                <a href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`}>
-                  {BUSINESS.phone}
-                </a>
-              </div>
+                  <div>
+                    <h3>Call Us</h3>
+
+                    <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>
+                      {settings.phone}
+                    </a>
+                  </div>
+
+                </div>
+              )}
+
+              {settings.whatsapp && (
+                <div className="contact-info-item">
+
+                  <div className="contact-info-icon">
+                    <MessageCircle size={22} />
+                  </div>
+
+                  <div>
+                    <h3>WhatsApp</h3>
+
+                    <button
+                      type="button"
+                      className="contact-text-link"
+                      onClick={openWhatsApp}
+                    >
+                      {settings.whatsapp}
+                    </button>
+                  </div>
+
+                </div>
+              )}
+
+              {settings.email && (
+                <div className="contact-info-item">
+
+                  <div className="contact-info-icon">
+                    <Mail size={22} />
+                  </div>
+
+                  <div>
+                    <h3>Email</h3>
+
+                    <a href={`mailto:${settings.email}`}>
+                      {settings.email}
+                    </a>
+                  </div>
+
+                </div>
+              )}
+
+              {(settings.instagram || settings.instagram_url) && (
+                <div className="contact-info-item">
+
+                  <div className="contact-info-icon">
+                    <span className="instagram-icon">IG</span>
+                  </div>
+
+                  <div>
+                    <h3>Instagram</h3>
+
+                    <a
+                      href={instagramURL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {settings.instagram || instagramURL}
+                    </a>
+                  </div>
+
+                </div>
+              )}
+
+              {settings.address && (
+                <div className="contact-info-item">
+
+                  <div className="contact-info-icon">
+                    <MapPin size={23} />
+                  </div>
+
+                  <div>
+                    <h3>Our Location</h3>
+                    <p>{settings.address}</p>
+                  </div>
+
+                </div>
+              )}
 
             </div>
-
-
-            <div className="contact-info-item">
-
-              <div className="contact-info-icon">
-                <MessageCircle size={22} />
-              </div>
-
-              <div>
-                <h3>WhatsApp</h3>
-
-                <button
-                  type="button"
-                  className="contact-text-link"
-                  onClick={openWhatsApp}
-                >
-                  {WHATSAPP_NUMBER}
-                </button>
-              </div>
-
-            </div>
-
-
-            <div className="contact-info-item">
-
-              <div className="contact-info-icon">
-                <InstagramIcon />
-              </div>
-
-              <div>
-                <h3>Instagram</h3>
-
-                <a
-                  href={BUSINESS.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {BUSINESS.instagram}
-                </a>
-              </div>
-
-            </div>
-
-
-            <div className="contact-info-item">
-
-              <div className="contact-info-icon">
-                <MapPin size={23} />
-              </div>
-
-              <div>
-                <h3>Our Location</h3>
-                <p>{BUSINESS.address}</p>
-              </div>
-
-            </div>
-
-          </div>
-
+          )}
 
           {/* BUSINESS HOURS */}
 
-          <div className="contact-card contact-hours-card">
+          {(settings.weekday_hours || settings.sunday_hours) && (
+            <div className="contact-card contact-hours-card">
 
-            <div className="contact-hours-heading">
-              <CalendarDays size={29} />
-              <h2>Business Hours</h2>
-            </div>
-
-            <div className="contact-hours-row">
-              <span>Monday - Saturday</span>
-              <strong>9:00 AM - 8:00 PM</strong>
-            </div>
-
-            <div className="contact-hours-row">
-              <span>Sunday</span>
-              <strong>10:00 AM - 6:00 PM</strong>
-            </div>
-
-            <div className="contact-hours-divider" />
-
-            <div className="contact-assistance-heading">
-              <Headphones size={31} />
-
-              <div>
-                <h3>Need Quick Assistance?</h3>
-                <p>
-                  Chat with us on WhatsApp for faster responses.
-                </p>
+              <div className="contact-hours-heading">
+                <CalendarDays size={29} />
+                <h2>Business Hours</h2>
               </div>
 
+              {settings.weekday_hours && (
+                <div className="contact-hours-row">
+                  <span>Monday - Saturday</span>
+                  <strong>{settings.weekday_hours}</strong>
+                </div>
+              )}
+
+              {settings.sunday_hours && (
+                <div className="contact-hours-row">
+                  <span>Sunday</span>
+                  <strong>{settings.sunday_hours}</strong>
+                </div>
+              )}
+
+              {whatsappNumber && (
+                <>
+                  <div className="contact-hours-divider" />
+
+                  <div className="contact-assistance-heading">
+                    <Headphones size={31} />
+
+                    <div>
+                      <h3>Need Quick Assistance?</h3>
+                      <p>
+                        Chat with us on WhatsApp for faster responses.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="contact-whatsapp-button"
+                    onClick={openWhatsApp}
+                  >
+                    <MessageCircle size={20} />
+                    Chat on WhatsApp
+                    <ArrowRight size={17} />
+                  </button>
+                </>
+              )}
+
             </div>
-
-            <button
-              type="button"
-              className="contact-whatsapp-button"
-              onClick={openWhatsApp}
-            >
-              <MessageCircle size={20} />
-              Chat on WhatsApp
-              <ArrowRight size={17} />
-            </button>
-
-          </div>
+          )}
 
         </div>
 
       </section>
 
-
-      {/* =====================================
-          BOTTOM BENEFITS
-      ===================================== */}
+      {/* BOTTOM BENEFITS */}
 
       <section className="contact-benefits">
 
@@ -678,23 +810,5 @@ Please contact me with further details.
     </main>
   );
 };
-
-const InstagramIcon = () => (
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="3" y="3" width="18" height="18" rx="5" />
-    <circle cx="12" cy="12" r="4" />
-    <circle cx="18" cy="6" r="0.8" fill="currentColor" />
-  </svg>
-);
 
 export default Contact;
