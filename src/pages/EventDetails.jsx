@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import {
@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 
 import eventDetails from "../data/eventData";
+import {
+  getEventImages,
+  getEventImageUrl,
+} from "../services/eventApi";
+
 import "./EventDetails.css";
 
 const IMAGES_PER_PAGE = 50;
@@ -20,54 +25,105 @@ const EventDetails = () => {
 
   const event = eventDetails[eventSlug];
 
+  const [galleryImages, setGalleryImages] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const galleryRef = useRef(null);
 
-  // Reset pagination when category changes
+  // ==========================================
+  // FETCH EVENT IMAGES FROM BACKEND
+  // ==========================================
+
   useEffect(() => {
-    setCurrentPage(1);
-  }, [eventSlug]);
+    let isMounted = true;
 
-  if (!event) {
-    return (
-      <main className="event-details-page">
-        <div className="event-not-found">
-          <h1>Event Not Found</h1>
+    const fetchImages = async () => {
+      if (!event) {
+        setLoading(false);
+        setGalleryImages([]);
+        return;
+      }
 
-          <p>
-            The event you are looking for is unavailable.
-          </p>
+      try {
+        setLoading(true);
+        setError("");
+        setGalleryImages([]);
+        setCurrentPage(1);
 
-          <Link to="/events" className="event-details-button">
-            <ArrowLeft size={17} />
-            Back to Events
-          </Link>
-        </div>
-      </main>
-    );
-  }
+        const response = await getEventImages(eventSlug);
 
-  const galleryImages = event.images || [];
+        if (!response.success) {
+          throw new Error(
+            response.message || "Unable to load event images."
+          );
+        }
 
-  // Total pages
+        const images = Array.isArray(response.data)
+          ? response.data
+          : [];
+
+        const formattedImages = images
+          .filter((image) => image.image_url)
+          .map((image) => ({
+            id: image.id,
+            url: getEventImageUrl(image.image_url),
+            alt: image.original_name || event.title,
+          }));
+
+        if (isMounted) {
+          setGalleryImages(formattedImages);
+        }
+      } catch (err) {
+        console.error("Event images loading error:", err);
+
+        if (isMounted) {
+          setError(
+            err.message || "Something went wrong while loading images."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchImages();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [eventSlug, event]);
+
+  // ==========================================
+  // PAGINATION
+  // ==========================================
+
   const totalPages = Math.ceil(
     galleryImages.length / IMAGES_PER_PAGE
   );
 
-  // Current page image range
   const startIndex = (currentPage - 1) * IMAGES_PER_PAGE;
   const endIndex = startIndex + IMAGES_PER_PAGE;
 
-  // Images for current page
   const currentImages = galleryImages.slice(
     startIndex,
     endIndex
   );
 
-  // Change page and scroll to gallery
+  // ==========================================
+  // CHANGE PAGE
+  // ==========================================
+
   const changePage = (page) => {
-    if (page < 1 || page > totalPages || page === currentPage) {
+    if (
+      page < 1 ||
+      page > totalPages ||
+      page === currentPage
+    ) {
       return;
     }
 
@@ -81,10 +137,12 @@ const EventDetails = () => {
     });
   };
 
-  // Generate compact pagination numbers
+  // ==========================================
+  // PAGINATION NUMBERS
+  // ==========================================
+
   const getPaginationNumbers = () => {
     const pages = [];
-
     const maxVisiblePages = 5;
 
     let startPage = Math.max(
@@ -126,6 +184,36 @@ const EventDetails = () => {
 
     return pages;
   };
+
+  // ==========================================
+  // EVENT NOT FOUND
+  // ==========================================
+
+  if (!event) {
+    return (
+      <main className="event-details-page">
+        <div className="event-not-found">
+          <h1>Event Not Found</h1>
+
+          <p>
+            The event you are looking for is unavailable.
+          </p>
+
+          <Link
+            to="/events"
+            className="event-details-button"
+          >
+            <ArrowLeft size={17} />
+            Back to Events
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ==========================================
+  // MAIN UI
+  // ==========================================
 
   return (
     <main className="event-details-page">
@@ -174,12 +262,16 @@ const EventDetails = () => {
 
         <div className="event-details-hero-image">
 
-          {galleryImages.length > 0 && (
+          {loading ? (
+            <div className="event-gallery-loading">
+              Loading image...
+            </div>
+          ) : galleryImages.length > 0 ? (
             <img
-              src={galleryImages[0]}
+              src={galleryImages[0].url}
               alt={event.title}
             />
-          )}
+          ) : null}
 
         </div>
 
@@ -229,9 +321,27 @@ const EventDetails = () => {
         </div>
 
 
-        {/* MASONRY IMAGE GRID */}
+        {/* LOADING STATE */}
 
-        {currentImages.length > 0 ? (
+        {loading && (
+          <div className="event-gallery-loading">
+            <p>Loading event images...</p>
+          </div>
+        )}
+
+
+        {/* ERROR STATE */}
+
+        {!loading && error && (
+          <div className="event-gallery-empty">
+            <p>{error}</p>
+          </div>
+        )}
+
+
+        {/* IMAGE GRID */}
+
+        {!loading && !error && currentImages.length > 0 && (
 
           <div className="event-details-gallery-grid">
 
@@ -239,11 +349,11 @@ const EventDetails = () => {
 
               <div
                 className="event-details-gallery-item"
-                key={`${eventSlug}-${startIndex + index}`}
+                key={image.id}
               >
 
                 <img
-                  src={image}
+                  src={image.url}
                   alt={`${event.title} decoration ${startIndex + index + 1}`}
                   loading="lazy"
                 />
@@ -254,10 +364,17 @@ const EventDetails = () => {
 
           </div>
 
-        ) : (
+        )}
+
+
+        {/* EMPTY STATE */}
+
+        {!loading && !error && galleryImages.length === 0 && (
 
           <div className="event-gallery-empty">
-            <p>No images available in this category yet.</p>
+            <p>
+              No images available in this category yet.
+            </p>
           </div>
 
         )}
@@ -267,7 +384,7 @@ const EventDetails = () => {
             PAGINATION
         ===================================== */}
 
-        {totalPages > 1 && (
+        {!loading && !error && totalPages > 1 && (
 
           <nav
             className="event-pagination"
