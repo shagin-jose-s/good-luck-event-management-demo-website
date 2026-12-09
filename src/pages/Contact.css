@@ -961,3 +961,47 @@
   box-sizing: border-box;
   cursor: pointer;
 }
+
+/* =========================================
+   CONTACT FORM FEEDBACK
+========================================= */
+
+.contact-error-message,
+.contact-success-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  margin: 18px 0;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.contact-error-message {
+  color: #a12626;
+  background: #fff1f0;
+  border: 1px solid #f2c6c2;
+}
+
+.contact-success-message {
+  color: #247344;
+  background: #edf8f0;
+  border: 1px solid #c6e6cf;
+}
+
+.contact-error-message svg,
+.contact-success-message svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.contact-loader {
+  animation: contactSpin 1s linear infinite;
+}
+
+@keyframes contactSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
