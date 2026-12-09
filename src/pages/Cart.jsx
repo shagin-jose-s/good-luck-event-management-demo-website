@@ -4,8 +4,6 @@ import {
   ArrowRight,
   ShoppingBag,
   Trash2,
-  Plus,
-  Minus,
   MessageCircle,
   CalendarDays,
   MapPin,
@@ -76,10 +74,7 @@ const Cart = () => {
       const validCart = Array.isArray(savedCart)
         ? savedCart.map((item) => ({
             ...item,
-            quantity: Math.max(
-              1,
-              Number(item.quantity) || 1
-            ),
+            quantity: 1,
             rentalDays: Math.max(
               1,
               Number(item.rentalDays) || 1
@@ -114,40 +109,6 @@ const Cart = () => {
     );
 
     window.dispatchEvent(new Event("cartUpdated"));
-  };
-
-  // ==========================================
-  // INCREASE QUANTITY
-  // ==========================================
-
-  const increaseQuantity = (id) => {
-    const updatedCart = cartItems.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            quantity: item.quantity + 1,
-          }
-        : item
-    );
-
-    saveCart(updatedCart);
-  };
-
-  // ==========================================
-  // DECREASE QUANTITY
-  // ==========================================
-
-  const decreaseQuantity = (id) => {
-    const updatedCart = cartItems.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            quantity: Math.max(1, item.quantity - 1),
-          }
-        : item
-    );
-
-    saveCart(updatedCart);
   };
 
   // ==========================================
@@ -204,7 +165,7 @@ const Cart = () => {
 
   const getItemTotal = (item) => {
     const price = Number(item.price) || 0;
-    const quantity = Number(item.quantity) || 1;
+    const quantity = 1;
 
     const duration =
       item.type === "Rental"
@@ -224,14 +185,10 @@ const Cart = () => {
   );
 
   // ==========================================
-  // TOTAL QUANTITY
+  // TOTAL SELECTED PRODUCTS
   // ==========================================
 
-  const totalQuantity = cartItems.reduce(
-    (total, item) =>
-      total + (Number(item.quantity) || 1),
-    0
-  );
+  const totalItems = cartItems.length;
 
   // ==========================================
   // MAXIMUM RENTAL DURATION
@@ -359,7 +316,7 @@ const Cart = () => {
         items: cartItems.map((item) => ({
           productId: Number(item.id),
 
-          quantity: Number(item.quantity) || 1,
+          quantity: 1,
 
           rentalDays:
             item.type === "Rental"
@@ -516,9 +473,9 @@ Thank you!
         </h1>
 
         <p>
-          Check your selected items, update quantities and
-          send a quick enquiry on WhatsApp to book or get
-          a custom quote.
+          Review your selected items and send an enquiry
+          on WhatsApp. Our team will discuss availability
+          and quantities with you.
         </p>
 
       </section>
@@ -572,7 +529,7 @@ Thank you!
                     <ShoppingBag size={29} />
 
                     <h2>
-                      Selected Items ({totalQuantity})
+                      Selected Products ({totalItems})
                     </h2>
                   </div>
 
@@ -675,36 +632,8 @@ Thank you!
 
                       </div>
 
-                      {/* QUANTITY AND REMOVE */}
+                      {/* ITEM TOTAL AND REMOVE */}
                       <div className="cart-item-actions">
-
-                        <div className="quantity-control">
-
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() =>
-                              decreaseQuantity(item.id)
-                            }
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus size={14} />
-                          </button>
-
-                          <span>{item.quantity}</span>
-
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() =>
-                              increaseQuantity(item.id)
-                            }
-                            aria-label="Increase quantity"
-                          >
-                            <Plus size={14} />
-                          </button>
-
-                        </div>
 
                         <strong className="cart-item-total">
                           {formatPrice(getItemTotal(item))}
@@ -750,7 +679,7 @@ Thank you!
 
                   <li>
                     The above prices are for reference and may vary
-                    based on event date, location and quantity.
+                    based on event date, location and final requirements.
                   </li>
 
                   <li>
@@ -785,7 +714,7 @@ Thank you!
               </div>
 
               <div className="summary-row">
-                <span>Items ({totalQuantity})</span>
+                <span>Selected Products ({totalItems})</span>
                 <strong>{formatPrice(subtotal)}</strong>
               </div>
 
