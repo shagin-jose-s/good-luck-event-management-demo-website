@@ -18,14 +18,26 @@ import {
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
+import { createEnquiry } from "../services/enquiryApi";
 import "./Cart.css";
 
-// Replace with the client's actual WhatsApp number.
-// Format: Country code + mobile number.
+// ==========================================
+// BUSINESS CONFIGURATION
+// ==========================================
+
 const WHATSAPP_NUMBER = "919344134175";
+
+const API_BASE_URL = String(
+  import.meta.env.VITE_API_BASE_URL || ""
+).replace(/\/+$/, "");
+
+// ==========================================
+// CART COMPONENT
+// ==========================================
 
 const Cart = () => {
   const [cartItems, setCartItems] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [customer, setCustomer] = useState({
     name: "",
@@ -35,6 +47,10 @@ const Cart = () => {
     eventType: "",
     requirements: "",
   });
+
+  // ==========================================
+  // EVENT TYPES
+  // ==========================================
 
   const eventTypes = [
     "Wedding",
@@ -47,30 +63,47 @@ const Cart = () => {
     "Other Events",
   ];
 
-useEffect(() => {
-  try {
-    const savedCart = JSON.parse(
-      localStorage.getItem("goodluck_cart") || "[]"
-    );
+  // ==========================================
+  // LOAD CART
+  // ==========================================
 
-    const validCart = Array.isArray(savedCart)
-      ? savedCart.map((item) => ({
-          ...item,
-          quantity: Math.max(1, Number(item.quantity) || 1),
-          rentalDays: Math.max(1, Number(item.rentalDays) || 1),
-        }))
-      : [];
+  useEffect(() => {
+    try {
+      const savedCart = JSON.parse(
+        localStorage.getItem("goodluck_cart") || "[]"
+      );
 
-    setCartItems(validCart);
+      const validCart = Array.isArray(savedCart)
+        ? savedCart.map((item) => ({
+            ...item,
+            quantity: Math.max(
+              1,
+              Number(item.quantity) || 1
+            ),
+            rentalDays: Math.max(
+              1,
+              Number(item.rentalDays) || 1
+            ),
+          }))
+        : [];
 
-    window.dispatchEvent(new Event("cartUpdated"));
-  } catch (error) {
-    console.error("Unable to load cart:", error);
-    setCartItems([]);
-    localStorage.setItem("goodluck_cart", "[]");
-    window.dispatchEvent(new Event("cartUpdated"));
-  }
-}, []);
+      setCartItems(validCart);
+
+      window.dispatchEvent(new Event("cartUpdated"));
+    } catch (error) {
+      console.error("Unable to load cart:", error);
+
+      setCartItems([]);
+
+      localStorage.setItem("goodluck_cart", "[]");
+
+      window.dispatchEvent(new Event("cartUpdated"));
+    }
+  }, []);
+
+  // ==========================================
+  // SAVE CART
+  // ==========================================
 
   const saveCart = (updatedCart) => {
     setCartItems(updatedCart);
@@ -80,19 +113,29 @@ useEffect(() => {
       JSON.stringify(updatedCart)
     );
 
-    // Immediately update Navbar cart badge
     window.dispatchEvent(new Event("cartUpdated"));
   };
+
+  // ==========================================
+  // INCREASE QUANTITY
+  // ==========================================
 
   const increaseQuantity = (id) => {
     const updatedCart = cartItems.map((item) =>
       item.id === id
-        ? { ...item, quantity: item.quantity + 1 }
+        ? {
+            ...item,
+            quantity: item.quantity + 1,
+          }
         : item
     );
 
     saveCart(updatedCart);
   };
+
+  // ==========================================
+  // DECREASE QUANTITY
+  // ==========================================
 
   const decreaseQuantity = (id) => {
     const updatedCart = cartItems.map((item) =>
@@ -107,18 +150,29 @@ useEffect(() => {
     saveCart(updatedCart);
   };
 
+  // ==========================================
+  // UPDATE RENTAL DAYS
+  // ==========================================
+
   const updateRentalDays = (id, days) => {
     const updatedCart = cartItems.map((item) =>
       item.id === id
         ? {
             ...item,
-            rentalDays: Math.max(1, Number(days) || 1),
+            rentalDays: Math.max(
+              1,
+              Math.min(365, Number(days) || 1)
+            ),
           }
         : item
     );
 
     saveCart(updatedCart);
   };
+
+  // ==========================================
+  // REMOVE ITEM
+  // ==========================================
 
   const removeItem = (id) => {
     const updatedCart = cartItems.filter(
@@ -128,13 +182,25 @@ useEffect(() => {
     saveCart(updatedCart);
   };
 
+  // ==========================================
+  // CLEAR CART
+  // ==========================================
+
   const clearCart = () => {
-    if (!window.confirm("Are you sure you want to clear your cart?")) {
+    if (
+      !window.confirm(
+        "Are you sure you want to clear your cart?"
+      )
+    ) {
       return;
     }
 
     saveCart([]);
   };
+
+  // ==========================================
+  // ITEM TOTAL
+  // ==========================================
 
   const getItemTotal = (item) => {
     const price = Number(item.price) || 0;
@@ -148,26 +214,50 @@ useEffect(() => {
     return price * quantity * duration;
   };
 
+  // ==========================================
+  // CART SUBTOTAL
+  // ==========================================
+
   const subtotal = cartItems.reduce(
     (total, item) => total + getItemTotal(item),
     0
   );
 
+  // ==========================================
+  // TOTAL QUANTITY
+  // ==========================================
+
   const totalQuantity = cartItems.reduce(
-    (total, item) => total + (Number(item.quantity) || 1),
+    (total, item) =>
+      total + (Number(item.quantity) || 1),
     0
   );
+
+  // ==========================================
+  // MAXIMUM RENTAL DURATION
+  // ==========================================
 
   const rentalDays = cartItems.reduce(
     (maximum, item) =>
       item.type === "Rental"
-        ? Math.max(maximum, Number(item.rentalDays) || 1)
+        ? Math.max(
+            maximum,
+            Number(item.rentalDays) || 1
+          )
         : maximum,
     0
   );
 
+  // ==========================================
+  // PRICE FORMAT
+  // ==========================================
+
   const formatPrice = (price) =>
-    `₹${Number(price).toLocaleString("en-IN")}`;
+    `₹${Number(price || 0).toLocaleString("en-IN")}`;
+
+  // ==========================================
+  // CUSTOMER FORM CHANGE
+  // ==========================================
 
   const handleCustomerChange = (event) => {
     const { name, value } = event.target;
@@ -178,43 +268,146 @@ useEffect(() => {
     }));
   };
 
-  const handleWhatsAppEnquiry = (event) => {
+  // ==========================================
+  // SUBMIT CUSTOMER ENQUIRY
+  // ==========================================
+
+  const handleWhatsAppEnquiry = async (event) => {
     event.preventDefault();
 
+    if (isSubmitting) return;
+
+    // Check cart
     if (cartItems.length === 0) {
       alert("Your cart is empty.");
       return;
     }
 
-    if (WHATSAPP_NUMBER.includes("X")) {
+    // Check backend configuration
+    if (!API_BASE_URL) {
       alert(
-        "Please configure the business WhatsApp number in Cart.jsx."
+        "Backend API URL is missing. Please configure VITE_API_BASE_URL."
       );
       return;
     }
 
-    const productDetails = cartItems
-      .map((item, index) => {
-        const duration =
-          item.type === "Rental"
-            ? `${item.rentalDays || 1} day(s)`
-            : "Purchase";
+    // Check WhatsApp number
+    if (
+      !WHATSAPP_NUMBER ||
+      WHATSAPP_NUMBER.includes("X")
+    ) {
+      alert("Business WhatsApp number is not configured.");
+      return;
+    }
 
-        return `
+    // Validate customer information
+    if (
+      !customer.name.trim() ||
+      !customer.phone.trim() ||
+      !customer.eventDate ||
+      !customer.eventType ||
+      !customer.venue.trim()
+    ) {
+      alert("Please complete all required enquiry details.");
+      return;
+    }
+
+    // Validate product IDs
+    const invalidProduct = cartItems.some(
+      (item) =>
+        !item.id ||
+        !Number.isInteger(Number(item.id)) ||
+        Number(item.id) <= 0
+    );
+
+    if (invalidProduct) {
+      alert(
+        "One or more cart products have invalid IDs. Please remove them and add the products again."
+      );
+      return;
+    }
+
+    // Open blank tab before async request
+    // to avoid browser popup blocking.
+    const whatsappWindow = window.open(
+      "about:blank",
+      "_blank"
+    );
+
+    if (!whatsappWindow) {
+      alert(
+        "Please allow popups in your browser to continue with WhatsApp."
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // ======================================
+      // BACKEND PAYLOAD
+      // ======================================
+
+      const payload = {
+        name: customer.name.trim(),
+        phone: customer.phone.trim(),
+        eventDate: customer.eventDate,
+        eventType: customer.eventType,
+        venue: customer.venue.trim(),
+        requirements: customer.requirements.trim(),
+
+        items: cartItems.map((item) => ({
+          productId: Number(item.id),
+
+          quantity: Number(item.quantity) || 1,
+
+          rentalDays:
+            item.type === "Rental"
+              ? Number(item.rentalDays) || 1
+              : 1,
+        })),
+      };
+
+      // ======================================
+      // SAVE ENQUIRY IN BACKEND DATABASE
+      // ======================================
+
+      const result = await createEnquiry(payload);
+
+      // ======================================
+      // BUILD WHATSAPP PRODUCT DETAILS
+      // ======================================
+
+      const productDetails = cartItems
+        .map((item, index) => {
+          const duration =
+            item.type === "Rental"
+              ? `${item.rentalDays || 1} day(s)`
+              : "Purchase";
+
+          return `
 ${index + 1}. ${item.name}
-   Category: ${item.category || "Décor"}
-   Type: ${item.type}
-   Quantity: ${item.quantity}
-   Duration: ${duration}
-   Price: ${formatPrice(getItemTotal(item))}
+Category: ${item.category || "Décor"}
+Type: ${item.type}
+Quantity: ${item.quantity}
+Duration: ${duration}
+Price: ${formatPrice(getItemTotal(item))}
 `;
-      })
-      .join("\n");
+        })
+        .join("\n");
 
-    const message = `
+      // ======================================
+      // BUILD WHATSAPP MESSAGE
+      // ======================================
+
+      const message = `
 Hello Good Luck Event Management!
 
-I would like to enquire about the following products:
+I would like to enquire about the following products.
+
+Enquiry ID: ${result.enquiryId}
+
+SELECTED PRODUCTS
 
 ${productDetails}
 
@@ -222,13 +415,13 @@ ${productDetails}
 
 Estimated Total: ${formatPrice(subtotal)}
 
-ENQUIRY DETAILS
+CUSTOMER DETAILS
 
 Name: ${customer.name}
 Phone: ${customer.phone}
-Event Date: ${customer.eventDate || "Not specified"}
-Event Type: ${customer.eventType || "Not specified"}
-Event Location: ${customer.venue || "Not specified"}
+Event Date: ${customer.eventDate}
+Event Type: ${customer.eventType}
+Event Location: ${customer.venue}
 
 Additional Requirements:
 ${customer.requirements || "Not specified"}
@@ -238,16 +431,70 @@ Please contact me regarding availability and final pricing.
 Thank you!
 `;
 
-    const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      message
-    )}`;
+      // ======================================
+      // WHATSAPP URL
+      // ======================================
 
-    window.open(
-      whatsappURL,
-      "_blank",
-      "noopener,noreferrer"
-    );
+      const whatsappURL =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+          message
+        )}`;
+
+      // ======================================
+      // OPEN WHATSAPP AFTER DATABASE SUCCESS
+      // ======================================
+
+      whatsappWindow.location.href = whatsappURL;
+
+      // ======================================
+      // CLEAR CART AFTER SUCCESSFUL SUBMISSION
+      // ======================================
+
+      saveCart([]);
+
+      setCustomer({
+        name: "",
+        phone: "",
+        eventDate: "",
+        venue: "",
+        eventType: "",
+        requirements: "",
+      });
+
+      alert(
+        `Your enquiry #${result.enquiryId} has been submitted successfully!`
+      );
+
+    } catch (error) {
+      // ======================================
+      // ERROR HANDLING
+      // ======================================
+
+      console.error(
+        "Enquiry submission failed:",
+        error
+      );
+
+      if (
+        whatsappWindow &&
+        !whatsappWindow.closed
+      ) {
+        whatsappWindow.close();
+      }
+
+      alert(
+        error.message ||
+          "Something went wrong. Please try again."
+      );
+
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  // ==========================================
+  // UI
+  // ==========================================
 
   return (
     <main className="cart-page">
@@ -333,6 +580,7 @@ Thank you!
                     type="button"
                     className="cart-clear-button"
                     onClick={clearCart}
+                    disabled={isSubmitting}
                   >
                     <Trash2 size={16} />
                     Clear Cart
@@ -399,11 +647,10 @@ Thank you!
                         </div>
 
                         {item.type === "Rental" && (
+
                           <div className="cart-rental-control">
 
-                            <label
-                              htmlFor={`days-${item.id}`}
-                            >
+                            <label htmlFor={`days-${item.id}`}>
                               Rental Days
                             </label>
 
@@ -411,7 +658,9 @@ Thank you!
                               id={`days-${item.id}`}
                               type="number"
                               min="1"
+                              max="365"
                               value={item.rentalDays || 1}
+                              disabled={isSubmitting}
                               onChange={(event) =>
                                 updateRentalDays(
                                   item.id,
@@ -421,6 +670,7 @@ Thank you!
                             />
 
                           </div>
+
                         )}
 
                       </div>
@@ -432,6 +682,7 @@ Thank you!
 
                           <button
                             type="button"
+                            disabled={isSubmitting}
                             onClick={() =>
                               decreaseQuantity(item.id)
                             }
@@ -444,6 +695,7 @@ Thank you!
 
                           <button
                             type="button"
+                            disabled={isSubmitting}
                             onClick={() =>
                               increaseQuantity(item.id)
                             }
@@ -461,6 +713,7 @@ Thank you!
                         <button
                           type="button"
                           className="remove-item"
+                          disabled={isSubmitting}
                           onClick={() => removeItem(item.id)}
                           aria-label={`Remove ${item.name}`}
                         >
@@ -494,6 +747,7 @@ Thank you!
                 </div>
 
                 <ul>
+
                   <li>
                     The above prices are for reference and may vary
                     based on event date, location and quantity.
@@ -507,6 +761,7 @@ Thank you!
                     Our team will confirm availability and send
                     the final quotation on WhatsApp.
                   </li>
+
                 </ul>
 
                 <div className="cart-note-decoration">
@@ -535,22 +790,29 @@ Thank you!
               </div>
 
               {rentalDays > 0 && (
+
                 <div className="summary-row">
+
                   <span>Rental Duration</span>
+
                   <strong>
                     {rentalDays} Day(s)
                   </strong>
+
                 </div>
+
               )}
 
               <div className="summary-divider"></div>
 
               <div className="summary-total">
+
                 <span>Estimated Total (Rent / Purchase)</span>
 
                 <strong>
                   {formatPrice(subtotal)}
                 </strong>
+
               </div>
 
               <p className="summary-note">
@@ -617,6 +879,7 @@ Thank you!
                   </label>
 
                   <div className="cart-input-icon">
+
                     <CalendarDays size={16} />
 
                     <input
@@ -628,6 +891,7 @@ Thank you!
                       onChange={handleCustomerChange}
                       required
                     />
+
                   </div>
 
                 </div>
@@ -646,14 +910,17 @@ Thank you!
                     onChange={handleCustomerChange}
                     required
                   >
+
                     <option value="">
                       Select event type
                     </option>
 
                     {eventTypes.map((type) => (
+
                       <option key={type} value={type}>
                         {type}
                       </option>
+
                     ))}
 
                   </select>
@@ -668,6 +935,7 @@ Thank you!
                   </label>
 
                   <div className="cart-input-icon">
+
                     <MapPin size={16} />
 
                     <input
@@ -679,6 +947,7 @@ Thank you!
                       onChange={handleCustomerChange}
                       required
                     />
+
                   </div>
 
                 </div>
@@ -705,10 +974,19 @@ Thank you!
                 <button
                   type="submit"
                   className="cart-whatsapp-button"
+                  disabled={isSubmitting}
                 >
+
                   <MessageCircle size={19} />
-                  Send Enquiry on WhatsApp
-                  <ArrowRight size={18} />
+
+                  {isSubmitting
+                    ? "Submitting Enquiry..."
+                    : "Send Enquiry on WhatsApp"}
+
+                  {!isSubmitting && (
+                    <ArrowRight size={18} />
+                  )}
+
                 </button>
 
                 <p className="cart-no-payment">
