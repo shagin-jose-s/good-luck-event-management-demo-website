@@ -27,6 +27,7 @@ import "./DecorRental.css";
 
 const CART_STORAGE_KEY = "goodluck_cart";
 const FAVORITES_STORAGE_KEY = "goodluck_decor_favorites";
+const EVENT_DATE_STORAGE_KEY = "goodluck_event_date";
 
 // ==========================================
 // LOCAL STORAGE HELPERS
@@ -118,6 +119,11 @@ const normalizeProduct = (product) => {
     ).trim(),
 
     image: getDecorRentalImageUrl(product.image_url),
+    stockQuantity: Math.max(0, Number(product.stock_quantity) || 0),
+    availableQuantity: product.available_quantity == null
+      ? null
+      : Math.max(0, Number(product.available_quantity) || 0),
+    availabilityStatus: product.availability_status || "Unknown",
   };
 };
 
@@ -186,6 +192,9 @@ const DecorRental = () => {
   const [error, setError] = useState("");
 
   const [retryCount, setRetryCount] = useState(0);
+  const [eventDate, setEventDate] = useState(
+    () => localStorage.getItem(EVENT_DATE_STORAGE_KEY) || ""
+  );
 
   // ==========================================
   // FETCH PRODUCTS FROM BACKEND
@@ -196,7 +205,7 @@ const DecorRental = () => {
       setLoading(true);
       setError("");
 
-      const result = await getDecorRentalProducts();
+      const result = await getDecorRentalProducts("", eventDate, 1);
 
       if (!Array.isArray(result)) {
         throw new Error(
@@ -226,11 +235,23 @@ const DecorRental = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [eventDate]);
 
   useEffect(() => {
     loadProducts();
   }, [loadProducts, retryCount]);
+
+  useEffect(() => {
+    const syncEventDate = () => {
+      setEventDate(localStorage.getItem(EVENT_DATE_STORAGE_KEY) || "");
+    };
+    window.addEventListener("eventDateUpdated", syncEventDate);
+    window.addEventListener("storage", syncEventDate);
+    return () => {
+      window.removeEventListener("eventDateUpdated", syncEventDate);
+      window.removeEventListener("storage", syncEventDate);
+    };
+  }, []);
 
   // ==========================================
   // DYNAMIC CATEGORIES
@@ -300,7 +321,19 @@ const DecorRental = () => {
   // ADD TO CART
   // ==========================================
 
+  const isProductUnavailable = (product) => Boolean(
+    eventDate && (
+      product.availabilityStatus === "Unavailable" ||
+      (product.availableQuantity !== null && product.availableQuantity < 1)
+    )
+  );
+
   const addToCart = (product) => {
+    if (isProductUnavailable(product)) {
+      window.alert("This product is already booked or unavailable for the selected event date.");
+      return;
+    }
+
     try {
       const existingCart = getCartItems();
 
@@ -841,30 +874,17 @@ const DecorRental = () => {
 
                         <button
                           type="button"
-                          className={`add-cart-button ${
-                            isAdded ? "product-added" : ""
-                          }`}
-                          onClick={() =>
-                            addToCart(product)
-                          }
+                          className={`add-cart-button ${isAdded ? "product-added" : ""} ${isProductUnavailable(product) ? "product-unavailable" : ""}`}
+                          onClick={() => addToCart(product)}
+                          disabled={isProductUnavailable(product)}
                         >
-
-                          {isAdded ? (
-
-                            <>
-                              <Check size={16} />
-                              Added to Cart
-                            </>
-
+                          {isProductUnavailable(product) ? (
+                            <>Currently Booked</>
+                          ) : isAdded ? (
+                            <><Check size={16} />Added to Cart</>
                           ) : (
-
-                            <>
-                              <ShoppingBag size={15} />
-                              Add to Cart
-                            </>
-
+                            <><ShoppingBag size={15} />Add to Cart</>
                           )}
-
                         </button>
 
                       </div>
@@ -1141,6 +1161,13 @@ const DecorRental = () => {
               </div>
 
               <div className="modal-detail">
+                <span>Availability</span>
+                <strong>
+                  {!eventDate ? "Select event date in cart" : isProductUnavailable(selectedProduct) ? "Currently Booked" : "Available"}
+                </strong>
+              </div>
+
+              <div className="modal-detail">
 
                 <span>Category</span>
 
@@ -1190,38 +1217,17 @@ const DecorRental = () => {
 
               <button
                 type="button"
-                className={`decor-primary-button modal-add-button ${
-                  cartProductIds.some(
-                    (id) =>
-                      String(id) ===
-                      String(selectedProduct.id)
-                  )
-                    ? "product-added"
-                    : ""
-                }`}
-                onClick={() =>
-                  addToCart(selectedProduct)
-                }
+                className={`decor-primary-button modal-add-button ${isProductUnavailable(selectedProduct) ? "product-unavailable" : ""}`}
+                onClick={() => addToCart(selectedProduct)}
+                disabled={isProductUnavailable(selectedProduct)}
               >
 
-                {cartProductIds.some(
-                  (id) =>
-                    String(id) ===
-                    String(selectedProduct.id)
-                ) ? (
-
-                  <>
-                    <Check size={17} />
-                    Added to Cart
-                  </>
-
+                {isProductUnavailable(selectedProduct) ? (
+                  <>Currently Booked</>
+                ) : cartProductIds.some((id) => String(id) === String(selectedProduct.id)) ? (
+                  <><Check size={17} />Added to Cart</>
                 ) : (
-
-                  <>
-                    Add to Cart
-                    <ShoppingBag size={17} />
-                  </>
-
+                  <>Add to Cart<ShoppingBag size={17} /></>
                 )}
 
               </button>

@@ -17,6 +17,7 @@ import {
 
 import { Link } from "react-router-dom";
 import { createEnquiry } from "../services/enquiryApi";
+import { getDecorRentalProducts } from "../services/decorRentalApi";
 import "./Cart.css";
 
 // ==========================================
@@ -24,6 +25,7 @@ import "./Cart.css";
 // ==========================================
 
 const WHATSAPP_NUMBER = "919344134175";
+const EVENT_DATE_STORAGE_KEY = "goodluck_event_date";
 
 const API_BASE_URL = String(
   import.meta.env.VITE_API_BASE_URL || ""
@@ -36,6 +38,9 @@ const API_BASE_URL = String(
 const Cart = () => {
   const [cartItems, setCartItems] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [availabilityByProduct, setAvailabilityByProduct] = useState({});
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
 
   const [customer, setCustomer] = useState({
     name: "",
@@ -45,6 +50,13 @@ const Cart = () => {
     eventType: "",
     requirements: "",
   });
+
+  // Restore the previously selected event date so the product listing
+  // can display availability for the same date.
+  useEffect(() => {
+    const savedDate = localStorage.getItem(EVENT_DATE_STORAGE_KEY) || "";
+    if (savedDate) setCustomer((previous) => ({ ...previous, eventDate: savedDate }));
+  }, []);
 
   // ==========================================
   // EVENT TYPES
@@ -219,11 +231,86 @@ const Cart = () => {
   const handleCustomerChange = (event) => {
     const { name, value } = event.target;
 
-    setCustomer((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setCustomer((previous) => ({ ...previous, [name]: value }));
+
+    if (name === "eventDate") {
+      if (value) localStorage.setItem(EVENT_DATE_STORAGE_KEY, value);
+      else localStorage.removeItem(EVENT_DATE_STORAGE_KEY);
+      window.dispatchEvent(new Event("eventDateUpdated"));
+    }
   };
+
+  // ==========================================
+  // DATE-BASED RENTAL AVAILABILITY
+  // ==========================================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkAvailability = async () => {
+      const rentalItems = cartItems.filter(
+        (item) => String(item.type).toLowerCase() === "rental"
+      );
+
+      if (!customer.eventDate || rentalItems.length === 0) {
+        setAvailabilityByProduct({});
+        setAvailabilityError("");
+        setIsCheckingAvailability(false);
+        return;
+      }
+
+      setIsCheckingAvailability(true);
+      setAvailabilityByProduct({});
+      setAvailabilityError("");
+
+      try {
+        const durations = [...new Set(
+          rentalItems.map((item) => Math.max(1, Math.min(365, Number(item.rentalDays) || 1)))
+        )];
+
+        const results = await Promise.all(
+          durations.map(async (days) => ({
+            days,
+            products: await getDecorRentalProducts("", customer.eventDate, days),
+          }))
+        );
+
+        if (cancelled) return;
+
+        const nextAvailability = {};
+        for (const result of results) {
+          for (const product of result.products) {
+            nextAvailability[`${product.id}:${result.days}`] = {
+              availableQuantity: Math.max(0, Number(product.available_quantity) || 0),
+              status: product.availability_status || "Unknown",
+            };
+          }
+        }
+        setAvailabilityByProduct(nextAvailability);
+      } catch (error) {
+        if (!cancelled) {
+          setAvailabilityByProduct({});
+          setAvailabilityError(error.message || "Unable to verify rental availability.");
+        }
+      } finally {
+        if (!cancelled) setIsCheckingAvailability(false);
+      }
+    };
+
+    checkAvailability();
+    return () => { cancelled = true; };
+  }, [cartItems, customer.eventDate]);
+
+  const getAvailabilityForItem = (item) => {
+    const days = Math.max(1, Number(item.rentalDays) || 1);
+    return availabilityByProduct[`${item.id}:${days}`] || null;
+  };
+
+  const unavailableItems = cartItems.filter((item) => {
+    if (String(item.type).toLowerCase() !== "rental" || !customer.eventDate) return false;
+    const availability = getAvailabilityForItem(item);
+    return !availability || availability.status === "Unavailable" || availability.availableQuantity < 1;
+  });
 
   // ==========================================
   // SUBMIT CUSTOMER ENQUIRY
@@ -284,17 +371,55 @@ const Cart = () => {
       return;
     }
 
-    // Open blank tab before async request
-    // to avoid browser popup blocking.
-    const whatsappWindow = window.open(
-      "about:blank",
-      "_blank"
-    );
+    if (cartItems.some((item) => String(item.type).toLowerCase() === "rental") && !customer.eventDate) {
+      alert("Please select your event date to check rental availability.");
+      return;
+    }
 
+    if (isCheckingAvailability) {
+      alert("Please wait while we check product availability.");
+      return;
+    }
+
+    if (availabilityError) {
+      alert(`Unable to verify availability: ${availabilityError}. Please try again.`);
+      return;
+    }
+
+    if (unavailableItems.length > 0) {
+      alert(`These products are unavailable for ${customer.eventDate}: ${unavailableItems.map((item) => item.name).join(", ")}. Please change the event date or remove them.`);
+      return;
+    }
+
+    // Open the tab synchronously within the user click so the browser does not block it.
+    const whatsappWindow = window.open("about:blank", "_blank");
     if (!whatsappWindow) {
-      alert(
-        "Please allow popups in your browser to continue with WhatsApp."
-      );
+      alert("Please allow popups in your browser to continue with WhatsApp.");
+      return;
+    }
+
+    // Refresh availability immediately before submitting to reduce stale-cart conflicts.
+    try {
+      const rentalItems = cartItems.filter((item) => String(item.type).toLowerCase() === "rental");
+      const durations = [...new Set(rentalItems.map((item) => Math.max(1, Number(item.rentalDays) || 1)))];
+      const freshResults = await Promise.all(durations.map(async (days) => ({
+        days,
+        products: await getDecorRentalProducts("", customer.eventDate, days),
+      })));
+      const freshUnavailable = rentalItems.filter((item) => {
+        const days = Math.max(1, Number(item.rentalDays) || 1);
+        const matchingResult = freshResults.find((entry) => entry.days === days);
+        const product = matchingResult?.products.find((entry) => String(entry.id) === String(item.id));
+        return !product || product.availability_status === "Unavailable" || Number(product.available_quantity) < 1;
+      });
+      if (freshUnavailable.length) {
+        whatsappWindow.close();
+        alert(`Availability changed. These products are no longer available: ${freshUnavailable.map((item) => item.name).join(", ")}.`);
+        return;
+      }
+    } catch (error) {
+      whatsappWindow.close();
+      alert(error.message || "Unable to verify availability. Please try again.");
       return;
     }
 
@@ -520,6 +645,20 @@ Thank you!
             {/* LEFT SIDE */}
             <div className="cart-left-column">
 
+              {availabilityError && (
+                <div className="cart-important-note" role="alert">
+                  <div className="cart-important-heading"><Info size={22} /><h3>Availability Check Failed</h3></div>
+                  <p>{availabilityError}</p>
+                </div>
+              )}
+
+              {unavailableItems.length > 0 && (
+                <div className="cart-important-note" role="alert">
+                  <div className="cart-important-heading"><Info size={22} /><h3>Some Products Are Booked</h3></div>
+                  <p>{unavailableItems.map((item) => item.name).join(", ")} cannot be requested for the selected event date.</p>
+                </div>
+              )}
+
               {/* SELECTED ITEMS */}
               <div className="cart-items-card">
 
@@ -577,6 +716,18 @@ Thank you!
                         <span className="cart-item-category">
                           {item.category || "Décor / Setup"}
                         </span>
+
+                        {String(item.type).toLowerCase() === "rental" && customer.eventDate && (
+                          <span className={`cart-availability-status ${getAvailabilityForItem(item)?.availableQuantity > 0 ? "is-available" : "is-unavailable"}`}>
+                            {isCheckingAvailability
+                              ? "Checking availability..."
+                              : getAvailabilityForItem(item)?.availableQuantity > 0
+                                ? `${getAvailabilityForItem(item).availableQuantity} available for selected dates`
+                                : availabilityError
+                                  ? "Availability could not be verified"
+                                  : "Currently booked / unavailable"}
+                          </span>
+                        )}
 
                       </div>
 
@@ -903,14 +1054,18 @@ Thank you!
                 <button
                   type="submit"
                   className="cart-whatsapp-button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isCheckingAvailability || unavailableItems.length > 0 || Boolean(availabilityError)}
                 >
 
                   <MessageCircle size={19} />
 
                   {isSubmitting
                     ? "Submitting Enquiry..."
-                    : "Send Enquiry on WhatsApp"}
+                    : isCheckingAvailability
+                      ? "Checking Availability..."
+                      : unavailableItems.length > 0
+                        ? "Unavailable for Selected Date"
+                        : "Send Enquiry on WhatsApp"}
 
                   {!isSubmitting && (
                     <ArrowRight size={18} />
