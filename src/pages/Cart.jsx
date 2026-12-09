@@ -22,7 +22,7 @@ import "./Cart.css";
 
 // Replace with the client's actual WhatsApp number.
 // Format: Country code + mobile number.
-const WHATSAPP_NUMBER = "91 6369817256";
+const WHATSAPP_NUMBER = "919344134175";
 
 const Cart = () => {
   const [cartItems, setCartItems] = useState([]);

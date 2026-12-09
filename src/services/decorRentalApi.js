@@ -1,45 +1,91 @@
-const API_BASE_URL = (
+// ==========================================
+// DECOR & RENTAL API SERVICE
+// ==========================================
+
+const API_BASE_URL = String(
   import.meta.env.VITE_API_BASE_URL || ""
 ).replace(/\/+$/, "");
 
-if (!API_BASE_URL) {
-  console.warn("VITE_API_BASE_URL is not configured.");
-}
+// ==========================================
+// API CONFIGURATION
+// ==========================================
 
-// GET: Fetch Decor & Rental products
-export const getDecorRentalProducts = async (category = "") => {
+const getApiUrl = (endpoint) => {
   if (!API_BASE_URL) {
     throw new Error("Backend API URL is not configured.");
   }
 
+  return `${API_BASE_URL}${endpoint}`;
+};
+
+// ==========================================
+// SAFE JSON RESPONSE
+// ==========================================
+
+const parseResponse = async (response) => {
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Invalid response received from backend.");
+  }
+
+  if (!response.ok || data?.success !== true) {
+    throw new Error(
+      data?.message || `Request failed (${response.status}).`
+    );
+  }
+
+  return data;
+};
+
+// ==========================================
+// GET DECOR & RENTAL PRODUCTS
+// ==========================================
+
+export const getDecorRentalProducts = async (category = "") => {
   const query = category
     ? `?category=${encodeURIComponent(category)}`
     : "";
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/decor-rental/products${query}`
+  const url = getApiUrl(
+    `/api/decor-rental/products${query}`
   );
 
-  const data = await response.json();
+  const response = await fetch(url);
 
-  if (!response.ok || !data.success) {
-    throw new Error(
-      data.message || "Unable to load Decor & Rental products."
-    );
+  const data = await parseResponse(response);
+
+  if (!Array.isArray(data.products)) {
+    throw new Error("Invalid products data received from backend.");
   }
 
   return data.products;
 };
 
-// IMAGE URL
+// ==========================================
+// GET PRODUCT IMAGE URL
+// ==========================================
+
 export const getDecorRentalImageUrl = (imageUrl) => {
   if (!imageUrl) return "";
 
-  if (/^https?:\/\//i.test(imageUrl)) {
-    return imageUrl;
+  const image = String(imageUrl).trim();
+
+  if (/^https?:\/\//i.test(image)) {
+    return image;
   }
 
   if (!API_BASE_URL) return "";
 
-  return `${API_BASE_URL}/${imageUrl.replace(/^\/+/, "")}`;
+  return `${API_BASE_URL}/${image.replace(/^\/+/, "")}`;
+};
+
+// ==========================================
+// EXPORT API CONFIGURATION
+// ==========================================
+
+export const isDecorRentalApiConfigured = () => {
+  return Boolean(API_BASE_URL);
 };
